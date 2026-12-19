@@ -1,6 +1,6 @@
 import { mcpPlugin } from '@payloadcms/plugin-mcp'
 import { convertMarkdownToLexical, editorConfigFactory } from '@payloadcms/richtext-lexical'
-import { APIError, UnauthorizedError } from 'payload'
+import { APIError, UnauthorizedError, type PayloadRequest } from 'payload'
 import { z } from 'zod'
 import { resolveCatalogClassification } from './catalog/classification'
 
@@ -10,16 +10,31 @@ const identityFields = {
   title: z.string().trim().min(1).max(200).optional(),
 }
 
+const mediaId = z.number().int().positive()
+const coverField = mediaId.nullable().optional()
+  .describe('ID обложки из find_media или upload_media. null убирает обложку.')
+
 const catalogDraft = z.object({
   ...identityFields,
   category: z.string().max(120).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional()
     .describe('Адрес раздела каталога либо service для услуги или work для примера работы.'),
   description: z.string().trim().min(1).max(5000).optional(),
+  cover: coverField,
+  thumbnail: mediaId.nullable().optional().describe('ID миниатюры фасада. null убирает миниатюру.'),
+  gallery: z.array(mediaId).max(8).optional()
+    .describe('Полный список ID фото в порядке показа. [] очищает галерею. Пропустите поле, чтобы сохранить текущую галерею.'),
 })
 
 const newsDraft = z.object({
   ...identityFields,
   markdown: z.string().trim().min(1).max(20000).optional(),
+  cover: coverField,
+})
+
+const mediaSearch = z.object({
+  query: z.string().trim().min(1).max(200).describe('Часть имени файла или описания изображения.'),
+  page: z.number().int().positive().max(1000).default(1),
+  limit: z.number().int().positive().max(50).default(20),
 })
 
 const maxMediaBytes = 2 * 1024 * 1024
@@ -54,6 +69,21 @@ function draftResult(doc: { id: number; slug: string; title: string; _status?: s
   return { content: [{ type: 'text' as const, text: JSON.stringify({ id, slug, title, status: doc._status }) }] }
 }
 
+async function validateMedia(req: PayloadRequest, values: (number | null | undefined)[]) {
+  const ids = [...new Set(values.filter((value): value is number => typeof value === 'number'))]
+  if (!ids.length) return
+
+  const { docs } = await req.payload.find({
+    collection: 'media', req, overrideAccess: false, depth: 0,
+    where: { id: { in: ids } }, select: { alt: true }, limit: ids.length,
+  })
+  const found = new Set(docs.map(({ id }) => id))
+  const missing = ids.filter((id) => !found.has(id))
+  if (missing.length) {
+    throw new APIError(`Изображения с ID ${missing.join(', ')} не найдены в медиатеке.`, 400)
+  }
+}
+
 const catalogDescription = 'Карточки изделий, услуг и примеров работ. Поле kind определяет тип: product, service или work. section указывает раздел изделия, specs хранит характеристики конкретной карточки.'
 const sectionsDescription = 'Разделы каталога: slug, название, тексты, изображения и порядок показа. Используйте slug раздела как category при создании черновика изделия.'
 const pricesDescription = 'Строки страницы /prices. priceGroup задаёт раздел прайса. Если задан item, опубликованная строка также отображается в карточке изделия или услуги.'
@@ -72,7 +102,7 @@ const siteInstructions = [
   orderDescription,
   newsDescription,
   'site-settings хранит контакты, график, доставку и гарантию. Этот раздел редактируется в админке Payload.',
-  'Медиатека media хранит изображения, на которые ссылаются карточки и страницы. upload_media загружает изображение и возвращает его ID и публичный URL.',
+  'Медиатека media хранит изображения, на которые ссылаются карточки и страницы. find_media ищет по имени файла или описанию, upload_media загружает изображение. Оба инструмента возвращают ID и публичный URL. Передайте ID в save_news_draft или save_catalog_draft, чтобы привязать изображение.',
   'Для правки существующей карточки или новости сначала найдите запись по slug и используйте её ID. Инструменты save_catalog_draft, save_news_draft и save_price_draft сохраняют черновики. Публикация выполняется в админке.',
   'Поиск с редакционным ключом может вернуть черновики. Проверяйте _status, когда отвечаете о содержимом публичного сайта.',
 ].join('\n')
@@ -113,6 +143,22 @@ export const contentMcp = mcpPlugin({
     serverOptions: { instructions: siteInstructions },
     tools: [
       {
+        name: 'find_media',
+        description: 'Найти изображения по части имени файла или описания. Возвращает ID, имя файла, описание и публичный URL.',
+        parameters: mediaSearch.shape,
+        handler: async (args, req) => {
+          const { query, page, limit } = mediaSearch.parse(args)
+          const { docs, totalDocs, hasNextPage } = await req.payload.find({
+            collection: 'media', req, overrideAccess: false, depth: 0, page, limit, sort: '-id',
+            where: { or: [{ filename: { contains: query } }, { alt: { contains: query } }] },
+            select: { filename: true, alt: true, url: true },
+          })
+          return {
+            content: [{ type: 'text' as const, text: JSON.stringify({ docs, page, totalDocs, hasNextPage }) }],
+          }
+        },
+      },
+      {
         name: 'upload_media',
         description: 'Загрузить JPEG, PNG, WebP или AVIF размером до 2 МиБ в медиатеку. Файл будет доступен по публичному URL.',
         parameters: mediaUpload.shape,
@@ -138,25 +184,26 @@ export const contentMcp = mcpPlugin({
       },
       {
         name: 'save_catalog_draft',
-        description: 'Создать черновик изделия или услуги либо сохранить правку заголовка или описания. Для новой записи нужны slug, title, category и description. Для изделия возьмите slug раздела из findCatalogSections. Для правки нужен ID из findCatalog.',
+        description: 'Создать черновик карточки или изменить заголовок, описание и изображения. Для новой записи нужны slug, title, category и description. Для изделия возьмите slug раздела из findCatalogSections. Для правки нужен ID из findCatalog.',
         parameters: catalogDraft.shape,
         handler: async (args, req) => {
-          const { id, title, slug, category, description } = catalogDraft.parse(args)
-          const operation = { collection: 'catalog' as const, req, draft: true, overrideAccess: false, depth: 0 }
+          const { id, slug, category, gallery, ...fields } = catalogDraft.parse(args)
+          const data = { ...fields, gallery: gallery?.map((image) => ({ image })), _status: 'draft' as const }
+          const operation = { collection: 'catalog' as const, req, draft: true as const, overrideAccess: false, depth: 0 }
           if (id !== undefined) {
-            if (slug || category || (!title && !description)) {
-              throw new APIError('При правке укажите ID и новый заголовок или описание.', 400)
+            if (slug || category || (gallery === undefined && !Object.values(fields).some((value) => value !== undefined))) {
+              throw new APIError('При правке укажите ID и хотя бы одно изменение заголовка, описания или изображения.', 400)
             }
-            return draftResult(await req.payload.update({
-              ...operation, id, data: { title, description, _status: 'draft' },
-            }))
+            await validateMedia(req, [fields.cover, fields.thumbnail, ...(gallery ?? [])])
+            return draftResult(await req.payload.update({ ...operation, id, data }))
           }
-          if (!slug || !title || !category || !description) {
+          if (!slug || !fields.title || !category || !fields.description) {
             throw new APIError('Укажите адрес, название, раздел и описание новой записи.', 400)
           }
+          await validateMedia(req, [fields.cover, fields.thumbnail, ...(gallery ?? [])])
           return draftResult(await req.payload.create({
             ...operation, data: {
-              slug, title, description, _status: 'draft',
+              ...data, slug,
               ...await resolveCatalogClassification(req.payload, category, req),
             },
           }))
@@ -202,28 +249,30 @@ export const contentMcp = mcpPlugin({
       },
       {
         name: 'save_news_draft',
-        description: 'Создать черновик новости или сохранить правку заголовка или текста. Для новой записи нужны slug, title и markdown. Для правки нужен ID из findNews.',
+        description: 'Создать черновик новости или изменить заголовок, текст и обложку. Для новой записи нужны slug, title и markdown. Для правки нужен ID из findNews.',
         parameters: newsDraft.shape,
         handler: async (args, req) => {
-          const { id, title, slug, markdown } = newsDraft.parse(args)
+          const { id, title, slug, markdown, cover } = newsDraft.parse(args)
           const operation = { collection: 'news' as const, req, draft: true, overrideAccess: false, depth: 0 }
           const body = markdown ? convertMarkdownToLexical({
             editorConfig: await editorConfigFactory.default({ config: req.payload.config }),
             markdown,
           }) : undefined
           if (id !== undefined) {
-            if (slug || (!title && !body)) {
-              throw new APIError('При правке укажите ID и новый заголовок или текст.', 400)
+            if (slug || (!title && !body && cover === undefined)) {
+              throw new APIError('При правке укажите ID и новый заголовок, текст или обложку.', 400)
             }
+            await validateMedia(req, [cover])
             return draftResult(await req.payload.update({
-              ...operation, id, data: { title, body, _status: 'draft' },
+              ...operation, id, data: { title, body, cover, _status: 'draft' },
             }))
           }
           if (!slug || !title || !body) {
             throw new APIError('Укажите адрес, заголовок и текст новой новости.', 400)
           }
+          await validateMedia(req, [cover])
           return draftResult(await req.payload.create({
-            ...operation, data: { slug, title, body, publishedAt: new Date().toISOString(), _status: 'draft' },
+            ...operation, data: { slug, title, body, cover, publishedAt: new Date().toISOString(), _status: 'draft' },
           }))
         },
       },

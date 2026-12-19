@@ -387,11 +387,15 @@ export interface PayloadMcpApiKey {
   };
   'payload-mcp-tool'?: {
     /**
+     * Найти изображения по части имени файла или описания. Возвращает ID, имя файла, описание и публичный URL.
+     */
+    findMedia?: boolean | null;
+    /**
      * Загрузить JPEG, PNG, WebP или AVIF размером до 2 МиБ в медиатеку. Файл будет доступен по публичному URL.
      */
     uploadMedia?: boolean | null;
     /**
-     * Создать черновик изделия или услуги либо сохранить правку заголовка или описания. Для новой записи нужны slug, title, category и description. Для изделия возьмите slug раздела из findCatalogSections. Для правки нужен ID из findCatalog.
+     * Создать черновик карточки или изменить заголовок, описание и изображения. Для новой записи нужны slug, title, category и description. Для изделия возьмите slug раздела из findCatalogSections. Для правки нужен ID из findCatalog.
      */
     saveCatalogDraft?: boolean | null;
     /**
@@ -399,7 +403,7 @@ export interface PayloadMcpApiKey {
      */
     savePriceDraft?: boolean | null;
     /**
-     * Создать черновик новости или сохранить правку заголовка или текста. Для новой записи нужны slug, title и markdown. Для правки нужен ID из findNews.
+     * Создать черновик новости или изменить заголовок, текст и обложку. Для новой записи нужны slug, title и markdown. Для правки нужен ID из findNews.
      */
     saveNewsDraft?: boolean | null;
   };
@@ -697,6 +701,7 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
   'payload-mcp-tool'?:
     | T
     | {
+        findMedia?: T;
         uploadMedia?: T;
         saveCatalogDraft?: T;
         savePriceDraft?: T;
