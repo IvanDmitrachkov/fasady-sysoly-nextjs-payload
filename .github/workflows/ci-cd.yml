@@ -1,0 +1,89 @@
+name: Build and deploy
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Развернуть на Beget
+        type: boolean
+        default: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      PAYLOAD_SECRET: ci-build-only
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Package release
+        run: |
+          paths=(.next package.json package-lock.json next.config.mjs server.js tsconfig.json src)
+          if [[ -d public ]]; then paths+=(public); fi
+          tar --exclude=.next/cache --exclude=.next/diagnostics -czf release.tar.gz "${paths[@]}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: release.tar.gz
+
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref_name == github.event.repository.default_branch
+    needs: build
+    runs-on: ubuntu-latest
+    concurrency:
+      group: beget-fasady
+      cancel-in-progress: false
+    env:
+      SERVER_USER: ${{ secrets.SERVER_USER }}
+      SERVER_IP: ${{ secrets.SERVER_IP }}
+      SSHPASS: ${{ secrets.PASSWORD }}
+      SERVER_PATH: ${{ vars.SERVER_PATH }}
+      SERVER_NODE_BIN: ${{ vars.SERVER_NODE_BIN }}
+      SSH_KNOWN_HOSTS: ${{ vars.SSH_KNOWN_HOSTS }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+      - name: Configure SSH
+        run: |
+          : "${SERVER_USER:?Set the SERVER_USER secret}"
+          : "${SERVER_IP:?Set the SERVER_IP secret}"
+          : "${SSHPASS:?Set the PASSWORD secret}"
+          : "${SERVER_PATH:?Set the SERVER_PATH variable}"
+          : "${SERVER_NODE_BIN:?Set the SERVER_NODE_BIN variable}"
+          : "${SSH_KNOWN_HOSTS:?Set the SSH_KNOWN_HOSTS variable}"
+          sudo apt-get install -y sshpass
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Install release and restart Passenger
+        run: |
+          set -euo pipefail
+          release_id="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          target="$SERVER_USER@$SERVER_IP"
+          printf -v remote_dir '%q' "$SERVER_PATH/releases/$release_id"
+          sshpass -e ssh "$target" "mkdir -p $remote_dir && tar -xzf - -C $remote_dir" < release.tar.gz
+          printf -v remote_args '%q ' "$SERVER_PATH" "$SERVER_NODE_BIN" "$release_id"
+          sshpass -e ssh "$target" "bash -se -- $remote_args" <<'REMOTE'
+          set -euo pipefail
+          root=$1
+          export PATH="$2:$PATH"
+          release="$root/releases/$3"
+          export NODE_ENV=production
+          test -r "$root/shared/.env.production.local"
+          cd "$release"
+          ln -s "$root/shared/.env.production.local" .env.production.local
+          npm ci --omit=dev
+          npm run payload migrate
+          mkdir -p tmp
+          ln -s "$release" "$root/.current-$3"
+          mv -Tf "$root/.current-$3" "$root/current"
+          touch tmp/restart.txt
+          REMOTE
