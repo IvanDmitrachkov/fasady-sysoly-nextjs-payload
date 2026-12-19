@@ -15,3 +15,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+
+## Правила проекта
+
+Перед изменениями прочитайте [инструкции для агентов](docs/agents.md). Для архитектурных и инфраструктурных задач используйте [ADR о стеке](docs/adr/0001-nextjs-payload-sqlite.md) и [ADR о деплое](docs/adr/0002-beget-deploy-and-migrations.md).
+
+- Сохраняйте разграничение опубликованных записей и черновиков в публичных маршрутах.
+- При изменении схемы Payload добавляйте отдельную миграцию и проверяйте её на копии базы. В итогах работы укажите, нужна ли миграция.
+- Учитывайте, что пуш в ветку по умолчанию запускает деплой и может применить ожидающие миграции к рабочей базе.
