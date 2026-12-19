@@ -391,7 +391,7 @@ export interface PayloadMcpApiKey {
      */
     findMedia?: boolean | null;
     /**
-     * Загрузить JPEG, PNG, WebP или AVIF размером до 2 МиБ в медиатеку. Файл будет доступен по публичному URL.
+     * Загрузить JPEG, PNG, WebP или AVIF размером до 10 МиБ в медиатеку. Файл будет доступен по публичному URL.
      */
     uploadMedia?: boolean | null;
     /**

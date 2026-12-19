@@ -37,7 +37,8 @@ const mediaSearch = z.object({
   limit: z.number().int().positive().max(50).default(20),
 })
 
-const maxMediaBytes = 2 * 1024 * 1024
+const maxMediaMiB = 10
+const maxMediaBytes = maxMediaMiB * 1024 * 1024
 const mediaMimeTypes = {
   jpg: 'image/jpeg',
   jpeg: 'image/jpeg',
@@ -51,7 +52,7 @@ const mediaUpload = z.object({
     .describe('Имя файла с расширением, без пути.'),
   alt: z.string().trim().min(1).max(500).describe('Краткое описание изображения.'),
   base64: z.string().min(4).max(4 * Math.ceil(maxMediaBytes / 3))
-    .describe('Содержимое файла в стандартном Base64 без префикса data:. Максимум 2 МиБ до кодирования.'),
+    .describe(`Содержимое файла в стандартном Base64 без префикса data:. Максимум ${maxMediaMiB} МиБ до кодирования.`),
 })
 
 const priceDraft = z.object({
@@ -160,13 +161,13 @@ export const contentMcp = mcpPlugin({
       },
       {
         name: 'upload_media',
-        description: 'Загрузить JPEG, PNG, WebP или AVIF размером до 2 МиБ в медиатеку. Файл будет доступен по публичному URL.',
+        description: `Загрузить JPEG, PNG, WebP или AVIF размером до ${maxMediaMiB} МиБ в медиатеку. Файл будет доступен по публичному URL.`,
         parameters: mediaUpload.shape,
         handler: async (args, req) => {
           const { filename, alt, base64 } = mediaUpload.parse(args)
           const data = Buffer.from(base64, 'base64')
           if (data.length === 0 || data.length > maxMediaBytes || data.toString('base64') !== base64) {
-            throw new APIError('Передайте файл размером до 2 МиБ в стандартном Base64.', 400)
+            throw new APIError(`Передайте файл размером до ${maxMediaMiB} МиБ в стандартном Base64.`, 400)
           }
           const extension = filename.slice(filename.lastIndexOf('.') + 1).toLowerCase() as keyof typeof mediaMimeTypes
           const { id, url, filename: savedFilename } = await req.payload.create({
