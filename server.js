@@ -1,5 +1,5 @@
-import { createServer } from 'node:http'
-import next from 'next'
+const { createServer } = require('node:http')
+const next = require('next')
 
 process.env.NODE_ENV ??= 'production'
 const app = next({ dev: false })
