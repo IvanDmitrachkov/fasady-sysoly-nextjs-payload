@@ -31,7 +31,7 @@ export default async function NewsDetail({ params }: PageProps<'/news/[slug]'>) 
   const cover = news.cover && typeof news.cover === 'object' ? news.cover : null
 
   return (
-    <article>
+    <article className="section shell news-shell">
       <Link href="/news" className="underline">Все новости</Link>
       <h1 className="mt-6 text-4xl font-semibold">{news.title}</h1>
       <time dateTime={news.publishedAt} className="mt-3 block text-sm text-stone-600">

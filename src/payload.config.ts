@@ -5,6 +5,9 @@ import { sqliteAdapter } from '@payloadcms/db-sqlite'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { ru } from '@payloadcms/translations/languages/ru'
 import { buildConfig, type Access } from 'payload'
+import { catalogCollection } from './catalog/collection'
+import { contentMcp } from './content-mcp'
+import { catalogSections, homepage, orderPage, priceGroups, siteSettings } from './site/config'
 
 const configDir = dirname(fileURLToPath(import.meta.url))
 const dataDir = resolve(process.env.DATA_DIR || 'data')
@@ -19,12 +22,43 @@ export default buildConfig({
   admin: { user: 'users', importMap: { baseDir: configDir } },
   i18n: { fallbackLanguage: 'ru', supportedLanguages: { ru } },
   editor: lexicalEditor(),
+  plugins: [contentMcp],
   db: sqliteAdapter({
+    push: process.env.PAYLOAD_SQLITE_PUSH !== 'false',
     client: { url: pathToFileURL(join(dataDir, 'payload.db')).href },
     migrationDir: join(process.cwd(), 'src/migrations'),
   }),
   typescript: { outputFile: join(configDir, 'payload-types.ts') },
+  globals: [siteSettings, homepage, orderPage],
   collections: [
+    catalogCollection,
+    catalogSections,
+    priceGroups,
+    {
+      slug: 'prices',
+      labels: { singular: 'Строка прайса', plural: 'Прайс-лист' },
+      admin: { useAsTitle: 'title', defaultColumns: ['title', 'priceGroup', 'price', 'leadTime', '_status'] },
+      access: { read: published, create: signedIn, update: signedIn, delete: signedIn },
+      versions: { drafts: true },
+      fields: [
+        { name: 'group', type: 'text', admin: { hidden: true } },
+        { name: 'priceGroup', label: 'Раздел прайса', type: 'relationship', relationTo: 'price-groups', required: true, index: true },
+        { name: 'title', label: 'Название строки прайса', type: 'text', required: true },
+        {
+          name: 'item',
+          label: 'Карточка изделия или услуги',
+          type: 'relationship',
+          relationTo: 'catalog',
+          index: true,
+          filterOptions: { kind: { in: ['product', 'service'] } },
+          admin: { description: 'Если выбрать карточку, цена и срок также появятся на её странице.' },
+        },
+        { name: 'price', label: 'Цена и единица измерения', type: 'text', required: true },
+        { name: 'leadTime', label: 'Срок', type: 'text' },
+        { name: 'notes', label: 'Условия и примечания', type: 'textarea' },
+        { name: 'position', label: 'Порядок показа', type: 'number', defaultValue: 100 },
+      ],
+    },
     {
       slug: 'users',
       auth: true,

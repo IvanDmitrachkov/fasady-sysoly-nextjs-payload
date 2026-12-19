@@ -64,12 +64,18 @@ export type SupportedTimezones =
 export interface Config {
   auth: {
     users: UserAuthOperations;
+    'payload-mcp-api-keys': PayloadMcpApiKeyAuthOperations;
   };
   blocks: {};
   collections: {
+    catalog: Catalog;
+    'catalog-sections': CatalogSection;
+    'price-groups': PriceGroup;
+    prices: Price;
     users: User;
     media: Media;
     news: News;
+    'payload-mcp-api-keys': PayloadMcpApiKey;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -77,9 +83,14 @@ export interface Config {
   };
   collectionsJoins: {};
   collectionsSelect: {
+    catalog: CatalogSelect<false> | CatalogSelect<true>;
+    'catalog-sections': CatalogSectionsSelect<false> | CatalogSectionsSelect<true>;
+    'price-groups': PriceGroupsSelect<false> | PriceGroupsSelect<true>;
+    prices: PricesSelect<false> | PricesSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     news: NewsSelect<false> | NewsSelect<true>;
+    'payload-mcp-api-keys': PayloadMcpApiKeysSelect<false> | PayloadMcpApiKeysSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -89,13 +100,21 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    'site-settings': SiteSetting;
+    homepage: Homepage;
+    'order-page': OrderPage;
+  };
+  globalsSelect: {
+    'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+    homepage: HomepageSelect<false> | HomepageSelect<true>;
+    'order-page': OrderPageSelect<false> | OrderPageSelect<true>;
+  };
   locale: null;
   widgets: {
     collections: CollectionsWidget;
   };
-  user: User;
+  user: User | PayloadMcpApiKey;
   jobs: {
     tasks: unknown;
     workflows: unknown;
@@ -118,6 +137,136 @@ export interface UserAuthOperations {
     email: string;
     password: string;
   };
+}
+export interface PayloadMcpApiKeyAuthOperations {
+  forgotPassword: {
+    email: string;
+    password: string;
+  };
+  login: {
+    email: string;
+    password: string;
+  };
+  registerFirstUser: {
+    email: string;
+    password: string;
+  };
+  unlock: {
+    email: string;
+    password: string;
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "catalog".
+ */
+export interface Catalog {
+  id: number;
+  title: string;
+  slug: string;
+  category?: ('straight' | 'handles' | 'milled' | 'radius' | 'worktops' | 'service' | 'work') | null;
+  kind: 'product' | 'service' | 'work';
+  section?: (number | null) | CatalogSection;
+  position?: number | null;
+  cover?: (number | null) | Media;
+  /**
+   * Фото отдельного изделия целиком. Сайт покажет его с исходными пропорциями.
+   */
+  thumbnail?: (number | null) | Media;
+  /**
+   * Добавьте от 1 до 8 фотографий. Порядок в этом списке совпадает с порядком на сайте.
+   */
+  gallery?:
+    | {
+        image: number | Media;
+        id?: string | null;
+      }[]
+    | null;
+  diagram?: (number | null) | Media;
+  description: string;
+  specs?:
+    | {
+        label: string;
+        value: string;
+        id?: string | null;
+      }[]
+    | null;
+  services?: (number | Catalog)[] | null;
+  price?: string | null;
+  leadTime?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "catalog-sections".
+ */
+export interface CatalogSection {
+  id: number;
+  title: string;
+  /**
+   * Используется в публичных ссылках и задаётся при создании.
+   */
+  slug: string;
+  description: string;
+  intro: string;
+  cover?: (number | null) | Media;
+  detail?: (number | null) | Media;
+  position?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: number;
+  alt: string;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "price-groups".
+ */
+export interface PriceGroup {
+  id: number;
+  title: string;
+  position?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "prices".
+ */
+export interface Price {
+  id: number;
+  group?: string | null;
+  priceGroup: number | PriceGroup;
+  title: string;
+  /**
+   * Если выбрать карточку, цена и срок также появятся на её странице.
+   */
+  item?: (number | null) | Catalog;
+  price: string;
+  leadTime?: string | null;
+  notes?: string | null;
+  position?: number | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -144,25 +293,6 @@ export interface User {
     | null;
   password?: string | null;
   collection: 'users';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media".
- */
-export interface Media {
-  id: number;
-  alt: string;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -194,6 +324,86 @@ export interface News {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * API keys control which collections, resources, tools, and prompts MCP clients can access
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-mcp-api-keys".
+ */
+export interface PayloadMcpApiKey {
+  id: number;
+  /**
+   * The user that the API key is associated with.
+   */
+  user: number | User;
+  /**
+   * A useful label for the API key.
+   */
+  label?: string | null;
+  /**
+   * The purpose of the API key.
+   */
+  description?: string | null;
+  catalog?: {
+    /**
+     * Allow clients to find catalog.
+     */
+    find?: boolean | null;
+  };
+  catalogSections?: {
+    /**
+     * Allow clients to find catalog-sections.
+     */
+    find?: boolean | null;
+  };
+  prices?: {
+    /**
+     * Allow clients to find prices.
+     */
+    find?: boolean | null;
+  };
+  priceGroups?: {
+    /**
+     * Allow clients to find price-groups.
+     */
+    find?: boolean | null;
+  };
+  news?: {
+    /**
+     * Allow clients to find news.
+     */
+    find?: boolean | null;
+  };
+  homepage?: {
+    /**
+     * Allow clients to find homepage global.
+     */
+    find?: boolean | null;
+  };
+  orderPage?: {
+    /**
+     * Allow clients to find order-page global.
+     */
+    find?: boolean | null;
+  };
+  'payload-mcp-tool'?: {
+    /**
+     * Создать черновик изделия или услуги либо сохранить правку заголовка или описания. Для новой записи нужны slug, title, category и description. Для изделия возьмите slug раздела из findCatalogSections. Для правки нужен ID из findCatalog.
+     */
+    saveCatalogDraft?: boolean | null;
+    /**
+     * Создать черновик новости или сохранить правку заголовка или текста. Для новой записи нужны slug, title и markdown. Для правки нужен ID из findNews.
+     */
+    saveNewsDraft?: boolean | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+  enableAPIKey?: boolean | null;
+  apiKey?: string | null;
+  apiKeyIndex?: string | null;
+  hasAPIKey?: boolean | null;
+  collection: 'payload-mcp-api-keys';
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -218,6 +428,22 @@ export interface PayloadLockedDocument {
   id: number;
   document?:
     | ({
+        relationTo: 'catalog';
+        value: number | Catalog;
+      } | null)
+    | ({
+        relationTo: 'catalog-sections';
+        value: number | CatalogSection;
+      } | null)
+    | ({
+        relationTo: 'price-groups';
+        value: number | PriceGroup;
+      } | null)
+    | ({
+        relationTo: 'prices';
+        value: number | Price;
+      } | null)
+    | ({
         relationTo: 'users';
         value: number | User;
       } | null)
@@ -228,12 +454,21 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'news';
         value: number | News;
+      } | null)
+    | ({
+        relationTo: 'payload-mcp-api-keys';
+        value: number | PayloadMcpApiKey;
       } | null);
   globalSlug?: string | null;
-  user: {
-    relationTo: 'users';
-    value: number | User;
-  };
+  user:
+    | {
+        relationTo: 'users';
+        value: number | User;
+      }
+    | {
+        relationTo: 'payload-mcp-api-keys';
+        value: number | PayloadMcpApiKey;
+      };
   updatedAt: string;
   createdAt: string;
 }
@@ -243,10 +478,15 @@ export interface PayloadLockedDocument {
  */
 export interface PayloadPreference {
   id: number;
-  user: {
-    relationTo: 'users';
-    value: number | User;
-  };
+  user:
+    | {
+        relationTo: 'users';
+        value: number | User;
+      }
+    | {
+        relationTo: 'payload-mcp-api-keys';
+        value: number | PayloadMcpApiKey;
+      };
   key?: string | null;
   value?:
     | {
@@ -270,6 +510,83 @@ export interface PayloadMigration {
   batch?: number | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "catalog_select".
+ */
+export interface CatalogSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  category?: T;
+  kind?: T;
+  section?: T;
+  position?: T;
+  cover?: T;
+  thumbnail?: T;
+  gallery?:
+    | T
+    | {
+        image?: T;
+        id?: T;
+      };
+  diagram?: T;
+  description?: T;
+  specs?:
+    | T
+    | {
+        label?: T;
+        value?: T;
+        id?: T;
+      };
+  services?: T;
+  price?: T;
+  leadTime?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "catalog-sections_select".
+ */
+export interface CatalogSectionsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  description?: T;
+  intro?: T;
+  cover?: T;
+  detail?: T;
+  position?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "price-groups_select".
+ */
+export interface PriceGroupsSelect<T extends boolean = true> {
+  title?: T;
+  position?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "prices_select".
+ */
+export interface PricesSelect<T extends boolean = true> {
+  group?: T;
+  priceGroup?: T;
+  title?: T;
+  item?: T;
+  price?: T;
+  leadTime?: T;
+  notes?: T;
+  position?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -328,6 +645,62 @@ export interface NewsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-mcp-api-keys_select".
+ */
+export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
+  user?: T;
+  label?: T;
+  description?: T;
+  catalog?:
+    | T
+    | {
+        find?: T;
+      };
+  catalogSections?:
+    | T
+    | {
+        find?: T;
+      };
+  prices?:
+    | T
+    | {
+        find?: T;
+      };
+  priceGroups?:
+    | T
+    | {
+        find?: T;
+      };
+  news?:
+    | T
+    | {
+        find?: T;
+      };
+  homepage?:
+    | T
+    | {
+        find?: T;
+      };
+  orderPage?:
+    | T
+    | {
+        find?: T;
+      };
+  'payload-mcp-tool'?:
+    | T
+    | {
+        saveCatalogDraft?: T;
+        saveNewsDraft?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  enableAPIKey?: T;
+  apiKey?: T;
+  apiKeyIndex?: T;
+  hasAPIKey?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -365,6 +738,238 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings".
+ */
+export interface SiteSetting {
+  id: number;
+  phone: string;
+  email: string;
+  address: string;
+  schedule: string;
+  socialUrl?: string | null;
+  delivery: string;
+  warranty: string;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "homepage".
+ */
+export interface Homepage {
+  id: number;
+  hero: {
+    title: string;
+    description: string;
+    left?: (number | null) | Media;
+    top?: (number | null) | Media;
+    side?: (number | null) | Media;
+  };
+  quickLinks?:
+    | {
+        label: string;
+        type: 'content' | 'catalog' | 'prices';
+        target?:
+          | ({
+              relationTo: 'catalog';
+              value: number | Catalog;
+            } | null)
+          | ({
+              relationTo: 'catalog-sections';
+              value: number | CatalogSection;
+            } | null);
+        id?: string | null;
+      }[]
+    | null;
+  milling: {
+    title: string;
+    description: string;
+    section?: (number | null) | CatalogSection;
+    linkLabel: string;
+    cover?: (number | null) | Media;
+    models?:
+      | {
+          item?: (number | null) | Catalog;
+          label?: string | null;
+          image?: (number | null) | Media;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  handles: {
+    title: string;
+    description: string;
+    section?: (number | null) | CatalogSection;
+    linkLabel: string;
+    cover?: (number | null) | Media;
+    detail?: (number | null) | Media;
+  };
+  radius: {
+    title: string;
+    description: string;
+    section?: (number | null) | CatalogSection;
+    linkLabel: string;
+    cover?: (number | null) | Media;
+  };
+  services: {
+    title: string;
+    linkLabel: string;
+    items?:
+      | {
+          item?: (number | null) | Catalog;
+          label?: string | null;
+          image?: (number | null) | Media;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  benefits?:
+    | {
+        title: string;
+        description: string;
+        id?: string | null;
+      }[]
+    | null;
+  contactsImage?: (number | null) | Media;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "order-page".
+ */
+export interface OrderPage {
+  id: number;
+  instructions?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings_select".
+ */
+export interface SiteSettingsSelect<T extends boolean = true> {
+  phone?: T;
+  email?: T;
+  address?: T;
+  schedule?: T;
+  socialUrl?: T;
+  delivery?: T;
+  warranty?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "homepage_select".
+ */
+export interface HomepageSelect<T extends boolean = true> {
+  hero?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        left?: T;
+        top?: T;
+        side?: T;
+      };
+  quickLinks?:
+    | T
+    | {
+        label?: T;
+        type?: T;
+        target?: T;
+        id?: T;
+      };
+  milling?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        section?: T;
+        linkLabel?: T;
+        cover?: T;
+        models?:
+          | T
+          | {
+              item?: T;
+              label?: T;
+              image?: T;
+              id?: T;
+            };
+      };
+  handles?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        section?: T;
+        linkLabel?: T;
+        cover?: T;
+        detail?: T;
+      };
+  radius?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        section?: T;
+        linkLabel?: T;
+        cover?: T;
+      };
+  services?:
+    | T
+    | {
+        title?: T;
+        linkLabel?: T;
+        items?:
+          | T
+          | {
+              item?: T;
+              label?: T;
+              image?: T;
+              id?: T;
+            };
+      };
+  benefits?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        id?: T;
+      };
+  contactsImage?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "order-page_select".
+ */
+export interface OrderPageSelect<T extends boolean = true> {
+  instructions?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

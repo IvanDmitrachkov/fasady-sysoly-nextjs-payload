@@ -21,7 +21,7 @@ export default async function NewsPage({ searchParams }: PageProps<'/news'>) {
   const date = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'long', timeZone: 'Europe/Moscow' })
 
   return (
-    <>
+    <section className="section shell news-shell">
       <h1 className="text-4xl font-semibold">Новости</h1>
       {docs.length ? (
         <ul className="mt-6 divide-y divide-stone-200">
@@ -43,6 +43,6 @@ export default async function NewsPage({ searchParams }: PageProps<'/news'>) {
           {hasNextPage && <Link href={`/news?page=${nextPage}`}>Дальше</Link>}
         </nav>
       )}
-    </>
+    </section>
   )
 }
