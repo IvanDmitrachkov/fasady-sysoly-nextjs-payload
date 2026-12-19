@@ -54,53 +54,14 @@ jobs:
           sudo apt-get install -y sshpass
           install -m 700 -d ~/.ssh
           ssh-keyscan -H "$SERVER_IP" > ~/.ssh/known_hosts
-      - name: Copy build, migrate and restart Passenger
+      - name: Copy build to SERVER_PATH
         run: |
           set -euo pipefail
           mkdir artifact
           tar -xzf release.tar.gz -C artifact
-          target="$SERVER_USER@$SERVER_IP"
-          printf -v site_path '%q' "$SERVER_PATH"
-          passenger_config=$(sshpass -e ssh "$target" "bash -se -- $site_path" <<'REMOTE'
+          sshpass -e rsync -azs artifact/ "$SERVER_USER@$SERVER_IP:${SERVER_PATH%/}/"
+      - name: Restart Passenger
+        run: |
           set -euo pipefail
-          config="$1/.htaccess"
-          read_directive() {
-            awk -v directive="$1" '$1 == directive {
-              sub(/^[[:space:]]*[^[:space:]]+[[:space:]]+/, "")
-              sub(/[[:space:]]+$/, "")
-              sub(/^"/, "")
-              sub(/"$/, "")
-              print
-              exit
-            }' "$config"
-          }
-          app_root=$(read_directive PassengerAppRoot)
-          node_bin=$(read_directive PassengerNodejs)
-          if [[ "$app_root" != /* || "$node_bin" != /* || ! -x "$node_bin" ]]; then
-            echo "Set absolute PassengerAppRoot and executable PassengerNodejs paths in $config" >&2
-            exit 1
-          fi
-          test -r "$(dirname "$app_root")/shared/.env.production.local"
-          mkdir -p "$app_root"
-          printf '%s\n' "$app_root" "$node_bin"
-          REMOTE
-          )
-          mapfile -t passenger_paths <<< "$passenger_config"
-          app_root=${passenger_paths[0]}
-          node_bin=${passenger_paths[1]}
-          sshpass -e rsync -azs artifact/ "$target:$app_root/"
-          printf -v remote_args '%q ' "$app_root" "$node_bin"
-          sshpass -e ssh "$target" "bash -se -- $remote_args" <<'REMOTE'
-          set -euo pipefail
-          app_root=$1
-          node_bin=$2
-          export PATH="$(dirname "$node_bin"):$PATH"
-          export NODE_ENV=production
-          "$node_bin" --version
-          cd "$app_root"
-          ln -sfn "$(dirname "$app_root")/shared/.env.production.local" .env.production.local
-          npm ci --omit=dev --engine-strict
-          npm run payload migrate
-          mkdir -p tmp
-          touch tmp/restart.txt
-          REMOTE
+          printf -v app_root '%q' "$SERVER_PATH"
+          sshpass -e ssh "$SERVER_USER@$SERVER_IP" "cd $app_root && mkdir -p tmp && touch tmp/restart.txt"
