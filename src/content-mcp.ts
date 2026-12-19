@@ -22,6 +22,16 @@ const newsDraft = z.object({
   markdown: z.string().trim().min(1).max(20000).optional(),
 })
 
+const priceDraft = z.object({
+  id: identityFields.id,
+  title: identityFields.title,
+  priceGroup: z.number().int().positive().optional().describe('ID раздела прайса из findPriceGroups.'),
+  item: z.number().int().positive().nullable().optional().describe('ID изделия или услуги из findCatalog. null удаляет связь с карточкой.'),
+  price: z.string().trim().min(1).max(200).optional().describe('Цена с единицей измерения или «по согласованию».'),
+  leadTime: z.string().trim().max(200).nullable().optional(),
+  notes: z.string().trim().max(2000).nullable().optional(),
+})
+
 function draftResult(doc: { id: number; slug: string; title: string; _status?: string | null }) {
   const { id, slug, title } = doc
   return { content: [{ type: 'text' as const, text: JSON.stringify({ id, slug, title, status: doc._status }) }] }
@@ -46,7 +56,7 @@ const siteInstructions = [
   newsDescription,
   'site-settings хранит контакты, график, доставку и гарантию. Этот раздел редактируется в админке Payload.',
   'Медиатека media хранит изображения, на которые ссылаются карточки и страницы.',
-  'Для правки существующей карточки или новости сначала найдите запись по slug и используйте её ID. save_catalog_draft и save_news_draft сохраняют черновики. Публикация выполняется в админке.',
+  'Для правки существующей карточки или новости сначала найдите запись по slug и используйте её ID. Инструменты save_catalog_draft, save_news_draft и save_price_draft сохраняют черновики. Публикация выполняется в админке.',
   'Поиск с редакционным ключом может вернуть черновики. Проверяйте _status, когда отвечаете о содержимом публичного сайта.',
 ].join('\n')
 
@@ -109,6 +119,44 @@ export const contentMcp = mcpPlugin({
               ...await resolveCatalogClassification(req.payload, category, req),
             },
           }))
+        },
+      },
+      {
+        name: 'save_price_draft',
+        description: 'Создать черновик строки прайса или сохранить правки существующей. Для новой строки нужны title, priceGroup и price. Для правки нужен ID из findPrices. Публикация выполняется в админке.',
+        parameters: priceDraft.shape,
+        handler: async (args, req) => {
+          const { id, ...fields } = priceDraft.parse(args)
+          const operation = { collection: 'prices' as const, req, draft: true as const, overrideAccess: false, depth: 0 }
+          if (id === undefined && (!fields.title || !fields.priceGroup || !fields.price)) {
+            throw new APIError('Укажите название строки, раздел прайса и цену.', 400)
+          }
+          if (id !== undefined && !Object.values(fields).some((value) => value !== undefined)) {
+            throw new APIError('Укажите хотя бы одно поле для правки.', 400)
+          }
+          if (fields.priceGroup !== undefined) {
+            await req.payload.findByID({
+              collection: 'price-groups', id: fields.priceGroup, req, overrideAccess: false, depth: 0,
+            })
+          }
+          if (typeof fields.item === 'number') {
+            const item = await req.payload.findByID({
+              collection: 'catalog', id: fields.item, req, overrideAccess: false, depth: 0,
+            })
+            if (item.kind !== 'product' && item.kind !== 'service') {
+              throw new APIError('Связь возможна только с изделием или услугой.', 400)
+            }
+          }
+          const data = { ...fields, _status: 'draft' as const }
+          const row = id === undefined
+            ? await req.payload.create({ ...operation, data })
+            : await req.payload.update({ ...operation, id, data })
+          return {
+            content: [{
+              type: 'text' as const,
+              text: JSON.stringify({ id: row.id, title: row.title, price: row.price, status: row._status }),
+            }],
+          }
         },
       },
       {

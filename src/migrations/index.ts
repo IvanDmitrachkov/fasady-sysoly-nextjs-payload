@@ -8,6 +8,7 @@ import * as migration_20261219_125301_link_prices_to_catalog from './20261219_12
 import * as migration_20261219_130123_reorganize_site_content from './20261219_130123_reorganize_site_content';
 import * as migration_20261219_132010_add_order_page from './20261219_132010_add_order_page';
 import * as migration_20261219_132942_add_mcp_content_read_permissions from './20261219_132942_add_mcp_content_read_permissions';
+import * as migration_20261219_133255_add_mcp_price_draft_permission from './20261219_133255_add_mcp_price_draft_permission';
 
 export const migrations = [
   {
@@ -58,6 +59,11 @@ export const migrations = [
   {
     up: migration_20261219_132942_add_mcp_content_read_permissions.up,
     down: migration_20261219_132942_add_mcp_content_read_permissions.down,
-    name: '20261219_132942_add_mcp_content_read_permissions'
+    name: '20261219_132942_add_mcp_content_read_permissions',
+  },
+  {
+    up: migration_20261219_133255_add_mcp_price_draft_permission.up,
+    down: migration_20261219_133255_add_mcp_price_draft_permission.down,
+    name: '20261219_133255_add_mcp_price_draft_permission'
   },
 ];

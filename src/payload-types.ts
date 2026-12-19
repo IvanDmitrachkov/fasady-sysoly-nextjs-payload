@@ -391,6 +391,10 @@ export interface PayloadMcpApiKey {
      */
     saveCatalogDraft?: boolean | null;
     /**
+     * Создать черновик строки прайса или сохранить правки существующей. Для новой строки нужны title, priceGroup и price. Для правки нужен ID из findPrices. Публикация выполняется в админке.
+     */
+    savePriceDraft?: boolean | null;
+    /**
      * Создать черновик новости или сохранить правку заголовка или текста. Для новой записи нужны slug, title и markdown. Для правки нужен ID из findNews.
      */
     saveNewsDraft?: boolean | null;
@@ -690,6 +694,7 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
     | T
     | {
         saveCatalogDraft?: T;
+        savePriceDraft?: T;
         saveNewsDraft?: T;
       };
   updatedAt?: T;
