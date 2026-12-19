@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     env:
       PAYLOAD_SECRET: ci-build-only
       NEXT_TELEMETRY_DISABLED: '1'
@@ -23,7 +23,12 @@ jobs:
         run: |
           paths=(.next package.json package-lock.json next.config.mjs server.js tsconfig.json src)
           if [[ -d public ]]; then paths+=(public); fi
-          tar --exclude=.next/cache --exclude=.next/diagnostics -czf release.tar.gz "${paths[@]}"
+          release_dir=$(mktemp -d)
+          tar --exclude=.next/cache --exclude=.next/diagnostics -cf - "${paths[@]}" | tar -xf - -C "$release_dir"
+          npm ci --prefix "$release_dir" --omit=dev --engine-strict
+          cd "$release_dir"
+          node -e "require.resolve('next'); require.resolve('@payloadcms/db-sqlite')"
+          tar -czf "$GITHUB_WORKSPACE/release.tar.gz" .
       - uses: actions/upload-artifact@v4
         with:
           name: release
