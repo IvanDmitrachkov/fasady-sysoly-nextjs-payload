@@ -387,6 +387,10 @@ export interface PayloadMcpApiKey {
   };
   'payload-mcp-tool'?: {
     /**
+     * Загрузить JPEG, PNG, WebP или AVIF размером до 2 МиБ в медиатеку. Файл будет доступен по публичному URL.
+     */
+    uploadMedia?: boolean | null;
+    /**
      * Создать черновик изделия или услуги либо сохранить правку заголовка или описания. Для новой записи нужны slug, title, category и description. Для изделия возьмите slug раздела из findCatalogSections. Для правки нужен ID из findCatalog.
      */
     saveCatalogDraft?: boolean | null;
@@ -693,6 +697,7 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
   'payload-mcp-tool'?:
     | T
     | {
+        uploadMedia?: T;
         saveCatalogDraft?: T;
         savePriceDraft?: T;
         saveNewsDraft?: T;

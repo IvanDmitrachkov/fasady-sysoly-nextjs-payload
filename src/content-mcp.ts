@@ -22,6 +22,23 @@ const newsDraft = z.object({
   markdown: z.string().trim().min(1).max(20000).optional(),
 })
 
+const maxMediaBytes = 2 * 1024 * 1024
+const mediaMimeTypes = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  avif: 'image/avif',
+} as const
+
+const mediaUpload = z.object({
+  filename: z.string().trim().max(200).regex(/^[\p{L}\p{N}][\p{L}\p{N} _.-]*\.(?:jpe?g|png|webp|avif)$/iu)
+    .describe('Имя файла с расширением, без пути.'),
+  alt: z.string().trim().min(1).max(500).describe('Краткое описание изображения.'),
+  base64: z.string().min(4).max(4 * Math.ceil(maxMediaBytes / 3))
+    .describe('Содержимое файла в стандартном Base64 без префикса data:. Максимум 2 МиБ до кодирования.'),
+})
+
 const priceDraft = z.object({
   id: identityFields.id,
   title: identityFields.title,
@@ -55,7 +72,7 @@ const siteInstructions = [
   orderDescription,
   newsDescription,
   'site-settings хранит контакты, график, доставку и гарантию. Этот раздел редактируется в админке Payload.',
-  'Медиатека media хранит изображения, на которые ссылаются карточки и страницы.',
+  'Медиатека media хранит изображения, на которые ссылаются карточки и страницы. upload_media загружает изображение и возвращает его ID и публичный URL.',
   'Для правки существующей карточки или новости сначала найдите запись по slug и используйте её ID. Инструменты save_catalog_draft, save_news_draft и save_price_draft сохраняют черновики. Публикация выполняется в админке.',
   'Поиск с редакционным ключом может вернуть черновики. Проверяйте _status, когда отвечаете о содержимом публичного сайта.',
 ].join('\n')
@@ -95,6 +112,30 @@ export const contentMcp = mcpPlugin({
   mcp: {
     serverOptions: { instructions: siteInstructions },
     tools: [
+      {
+        name: 'upload_media',
+        description: 'Загрузить JPEG, PNG, WebP или AVIF размером до 2 МиБ в медиатеку. Файл будет доступен по публичному URL.',
+        parameters: mediaUpload.shape,
+        handler: async (args, req) => {
+          const { filename, alt, base64 } = mediaUpload.parse(args)
+          const data = Buffer.from(base64, 'base64')
+          if (data.length === 0 || data.length > maxMediaBytes || data.toString('base64') !== base64) {
+            throw new APIError('Передайте файл размером до 2 МиБ в стандартном Base64.', 400)
+          }
+          const extension = filename.slice(filename.lastIndexOf('.') + 1).toLowerCase() as keyof typeof mediaMimeTypes
+          const { id, url, filename: savedFilename } = await req.payload.create({
+            collection: 'media',
+            req,
+            overrideAccess: false,
+            depth: 0,
+            data: { alt },
+            file: { name: filename, data, size: data.length, mimetype: mediaMimeTypes[extension] },
+          })
+          return {
+            content: [{ type: 'text' as const, text: JSON.stringify({ id, url, filename: savedFilename }) }],
+          }
+        },
+      },
       {
         name: 'save_catalog_draft',
         description: 'Создать черновик изделия или услуги либо сохранить правку заголовка или описания. Для новой записи нужны slug, title, category и description. Для изделия возьмите slug раздела из findCatalogSections. Для правки нужен ID из findCatalog.',

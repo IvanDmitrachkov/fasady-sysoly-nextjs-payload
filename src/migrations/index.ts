@@ -9,6 +9,7 @@ import * as migration_20261219_130123_reorganize_site_content from './20261219_1
 import * as migration_20261219_132010_add_order_page from './20261219_132010_add_order_page';
 import * as migration_20261219_132942_add_mcp_content_read_permissions from './20261219_132942_add_mcp_content_read_permissions';
 import * as migration_20261219_133255_add_mcp_price_draft_permission from './20261219_133255_add_mcp_price_draft_permission';
+import * as migration_20261219_164807_add_mcp_media_upload_permission from './20261219_164807_add_mcp_media_upload_permission';
 
 export const migrations = [
   {
@@ -64,6 +65,11 @@ export const migrations = [
   {
     up: migration_20261219_133255_add_mcp_price_draft_permission.up,
     down: migration_20261219_133255_add_mcp_price_draft_permission.down,
-    name: '20261219_133255_add_mcp_price_draft_permission'
+    name: '20261219_133255_add_mcp_price_draft_permission',
+  },
+  {
+    up: migration_20261219_164807_add_mcp_media_upload_permission.up,
+    down: migration_20261219_164807_add_mcp_media_upload_permission.down,
+    name: '20261219_164807_add_mcp_media_upload_permission'
   },
 ];
