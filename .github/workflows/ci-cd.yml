@@ -21,7 +21,7 @@ jobs:
       - run: npm run build
       - name: Package release
         run: |
-          paths=(.next package.json package-lock.json next.config.mjs server.js tsconfig.json src)
+          paths=(.next package.json package-lock.json next.config.mjs server.js tsconfig.json src scripts/migrate-release.cjs)
           if [[ -d public ]]; then paths+=(public); fi
           release_dir=$(mktemp -d)
           tar --exclude=.next/cache --exclude=.next/diagnostics -cf - "${paths[@]}" | tar -xf - -C "$release_dir"
@@ -55,18 +55,36 @@ jobs:
           : "${SERVER_USER:?Set the SERVER_USER secret}"
           : "${SERVER_IP:?Set the SERVER_IP secret}"
           : "${SERVER_PATH:?Set the SERVER_PATH secret}"
+          [[ "$SERVER_PATH" == /* && -n "${SERVER_PATH%/}" ]]
           : "${SSHPASS:?Set the PASSWORD secret}"
           sudo apt-get install -y sshpass
           install -m 700 -d ~/.ssh
           ssh-keyscan -H "$SERVER_IP" > ~/.ssh/known_hosts
-      - name: Copy build to SERVER_PATH
+      - name: Migrate, deploy and restart Passenger
         run: |
           set -euo pipefail
-          mkdir artifact
-          tar -xzf release.tar.gz -C artifact
-          sshpass -e rsync -azs artifact/ "$SERVER_USER@$SERVER_IP:${SERVER_PATH%/}/"
-      - name: Restart Passenger
-        run: |
+          target="$SERVER_USER@$SERVER_IP"
+          printf -v app_root '%q' "${SERVER_PATH%/}"
+          stage=$(sshpass -e ssh "$target" "bash -se -- $app_root" <<'REMOTE'
           set -euo pipefail
-          printf -v app_root '%q' "$SERVER_PATH"
-          sshpass -e ssh "$SERVER_USER@$SERVER_IP" "cd $app_root && mkdir -p tmp && touch tmp/restart.txt"
+          mktemp -d -- "$(dirname -- "$1")/.fasady-release.XXXXXXXX"
+          REMOTE
+          )
+          [[ "$stage" == /*/.fasady-release.* && "$stage" != *$'\n'* ]]
+          printf -v stage_arg '%q' "$stage"
+          trap 'sshpass -e ssh "$target" "rm -rf -- $stage_arg" || true' EXIT
+          sshpass -e rsync -azs release.tar.gz "$target:$stage/"
+          sshpass -e ssh "$target" "bash -se -- $app_root $stage_arg" <<'REMOTE'
+          set -euo pipefail
+          app_root=$1
+          stage=$2
+          export NODE_ENV=production
+          export PATH="$HOME/.local/bin:$PATH"
+
+          tar -xzf "$stage/release.tar.gz" -C "$stage"
+          rm -- "$stage/release.tar.gz"
+          "$HOME/.local/bin/node" "$stage/scripts/migrate-release.cjs" "$app_root"
+          mkdir -p "$app_root/tmp"
+          rsync -rlt "$stage/" "$app_root/"
+          touch "$app_root/tmp/restart.txt"
+          REMOTE
