@@ -80,9 +80,6 @@ h2 { font-size: clamp(1.6rem, 3.2vw, 3.15rem); font-weight: 650; letter-spacing:
   background: #f3f3f3;
 }
 .contact-grid + .contact-map { margin-top: 1.6rem; }
-.site-footer { background: #263d32; color: #f4f4eb; }
-.footer-inner { display: flex; justify-content: space-between; align-items: center; gap: 1.2rem; padding-block: 2rem; }
-.footer-links { display: flex; flex-wrap: wrap; gap: 1rem; }
 .news-shell { max-width: 760px; }
 @media (max-width: 1050px) {
   .shell { width: calc(100% - 3rem); }
@@ -92,7 +89,6 @@ h2 { font-size: clamp(1.6rem, 3.2vw, 3.15rem); font-weight: 650; letter-spacing:
 @media (max-width: 760px) {
   .shell { width: calc(100% - 2rem); }
   .detail-grid, .contact-grid { grid-template-columns: 1fr; }
-  .footer-inner { flex-wrap: wrap; }
 }
 
 .editorial h1, .editorial h2, .editorial h3 {
@@ -121,15 +117,30 @@ body { font-family: 'Golos Text Variable', Arial, sans-serif; }
 .header-inner nav { gap: clamp(.85rem, 1.6vw, 1.6rem); }
 .header-inner nav a { font-size: .85rem; }
 .header-phone { font-weight: 700; white-space: nowrap; }
-.site-footer { background: #484848; color: #fff; }
-.footer-inner { align-items: start; padding-block: 3rem; }
+.site-footer { background: #292929; color: #fff; }
+.footer-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, .8fr) minmax(0, 1fr);
+  gap: clamp(2rem, 5vw, 5rem);
+  padding-block: clamp(2.5rem, 6vw, 5rem);
+}
 .brand-logo { flex: none; width: clamp(1.65rem, 3.4vw, 2.45rem); height: auto; }
-.footer-inner .brand { font-size: clamp(1.6rem, 3.5vw, 3rem); }
-.footer-inner .brand span { max-width: 8ch; }
-.footer-inner .brand-logo { width: clamp(2.4rem, 5vw, 4rem); }
-.footer-links { row-gap: .6rem; }
-.footer-contacts p { font-size: .9rem; }
-.footer-contacts a { display: inline-block; font-weight: 700; margin-top: .55rem; }
+.footer-brand { align-self: start; }
+.footer-brand .brand { font-size: clamp(2.1rem, 4vw, 3.6rem); }
+.footer-brand .brand span { max-width: 8ch; }
+.footer-brand .brand-logo { width: clamp(2.8rem, 5vw, 4.25rem); }
+.footer-brand p { margin-top: 1.2rem; color: #c9c9c9; }
+.footer-nav, .footer-contacts { border-top: 1px solid #5b5b5b; padding-top: 1.1rem; }
+.footer-inner h2 { font-size: .9rem; font-weight: 650; letter-spacing: 0; color: #c9c9c9; }
+.footer-nav ul, .footer-contacts { display: grid; justify-items: start; gap: .65rem; }
+.footer-nav ul { margin-top: 1rem; }
+.footer-contacts { overflow-wrap: anywhere; }
+.footer-contacts .footer-phone { font-size: clamp(1.25rem, 2.15vw, 1.8rem); font-weight: 700; }
+.footer-address { margin-top: .45rem; }
+.footer-contacts p { color: #c9c9c9; font-size: .9rem; }
+@media (max-width: 760px) {
+  .footer-inner { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
+}
 .editorial, .showroom { --olive: #444; }
 .editorial h1, .editorial h2, .editorial h3 {
   font-family: inherit;

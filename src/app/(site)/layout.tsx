@@ -7,6 +7,7 @@ import { connection } from 'next/server'
 import '@fontsource-variable/golos-text'
 import './styles.css'
 import { SiteInquiry } from './facade-inquiry'
+import { factoryMap } from './factory-map'
 
 export const metadata: Metadata = {
   icons: { icon: { url: '/logo.png', type: 'image/png' } },
@@ -16,7 +17,6 @@ export const metadata: Metadata = {
 
 const menu = [
   ['/catalog', 'Каталог'],
-  ['/services', 'Услуги'],
   ['/prices', 'Цены'],
   ['/order', 'Как заказать'],
   ['/contacts', 'Контакты'],
@@ -33,7 +33,7 @@ function Brand() {
 
 export default async function Layout({ children }: { children: ReactNode }) {
   await connection()
-  const { address, email, phone, phoneLink } = await readSiteSettings()
+  const { address, email, phone, phoneLink, schedule } = await readSiteSettings()
   return (
     <html lang="ru">
       <body>
@@ -52,12 +52,27 @@ export default async function Layout({ children }: { children: ReactNode }) {
         </main>
         <footer className="site-footer">
           <div className="shell footer-inner">
-            <Brand />
-            <div className="footer-links">
-              <Link href="/catalog">Каталог</Link><Link href="/services">Услуги</Link>
-              <Link href="/prices">Цены</Link>
+            <div className="footer-brand">
+              <Brand />
+              <p>Мебельные фасады на заказ</p>
             </div>
-            <div className="footer-contacts">{address && <p>{address}</p>}{phone && <a href={phoneLink}>{phone}</a>}</div>
+            <nav className="footer-nav" aria-labelledby="footer-nav-heading">
+              <h2 id="footer-nav-heading">Разделы сайта</h2>
+              <ul>
+                {menu.map(([href, label]) => <li key={href}><Link href={href}>{label}</Link></li>)}
+              </ul>
+            </nav>
+            <div className="footer-contacts">
+              <h2>Связаться с нами</h2>
+              {phone && <a className="footer-phone" href={phoneLink}>{phone}</a>}
+              {email && <a href={'mailto:' + email}>{email}</a>}
+              {address && (
+                <a className="footer-address" href={factoryMap}>
+                  {address} <span aria-hidden="true">↗</span>
+                </a>
+              )}
+              {schedule && <p>{schedule}</p>}
+            </div>
           </div>
         </footer>
       </body>
