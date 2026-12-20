@@ -5,7 +5,6 @@ export function JournalSpread({
   title,
   description,
   visual,
-  visualCaption,
   children,
   footerAction,
 }: {
@@ -13,7 +12,6 @@ export function JournalSpread({
   title: string
   description: string
   visual: ReactNode
-  visualCaption?: ReactNode
   children?: ReactNode
   footerAction?: ReactNode
 }) {
@@ -21,7 +19,6 @@ export function JournalSpread({
     <article className="journal-spread" id={id} tabIndex={id ? -1 : undefined}>
       <div className="journal-media">
         <div className="journal-visual">{visual}</div>
-        {visualCaption}
       </div>
       <div className="journal-copy">
         <h2>{title}</h2>

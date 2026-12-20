@@ -295,14 +295,9 @@ body { font-family: 'Golos Text Variable', Arial, sans-serif; }
   .catalog-stories #straight .journal-copy { padding-left: 0; }
 }
 
-.catalog-group .journal-spread:first-child {
-  grid-template-columns: minmax(0, 1fr);
-  gap: clamp(1.4rem, 3vw, 2.8rem);
-}
-.catalog-group .journal-spread:first-child .journal-visual { aspect-ratio: 1.8; }
-.catalog-group .journal-spread:first-child .journal-copy { justify-self: end; width: min(100%, 38rem); }
+.catalog-section-banner { margin-block: clamp(1.4rem, 3vw, 2.8rem); aspect-ratio: 1.8; }
 @media (max-width: 760px) {
-  .catalog-group .journal-spread:first-child .journal-visual { aspect-ratio: 1.35; }
+  .catalog-section-banner { aspect-ratio: 1.35; }
 }
 
 .facade-thumbnail {

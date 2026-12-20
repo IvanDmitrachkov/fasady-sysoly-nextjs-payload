@@ -1,7 +1,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { readCatalog, readCatalogSections } from '@/catalog/read'
-import { entryPath, EntryImage, FacadeThumbnail, imageFrom, sectionPath } from '../catalog-ui'
+import { entryPath, EntryImage, imageFrom, sectionPath } from '../catalog-ui'
 import { JournalSpread } from '../journal-spread'
 
 export const metadata = { title: 'Каталог фасадов' }
@@ -11,6 +11,7 @@ export default async function CatalogPage({ searchParams }: PageProps<'/catalog'
   const { group, model } = await searchParams
   const sections = await readCatalogSections()
   const section = sections.find(({ slug }) => slug === group)
+  const sectionCover = imageFrom(section?.cover)
   const entries = section ? await readCatalog(section.id) : []
   const selected = entries.find(({ slug }) => slug === model)
   const models = selected ? [selected, ...entries.filter(({ id }) => id !== selected.id)] : entries
@@ -23,6 +24,16 @@ export default async function CatalogPage({ searchParams }: PageProps<'/catalog'
       </header>
       {section && (
         <Link className="catalog-back text-link" href={'/catalog#' + section.slug}>← К разворотам каталога</Link>
+      )}
+      {sectionCover?.url && (
+        <div className="journal-visual catalog-section-banner">
+          <Image
+            src={sectionCover.url}
+            alt={sectionCover.alt}
+            fill
+            sizes="(max-width: 760px) calc(100vw - 2rem), (max-width: 1420px) calc(100vw - 5rem), 1340px"
+          />
+        </div>
       )}
       {!section ? (
         <div className="journal catalog-stories">
@@ -57,7 +68,7 @@ export default async function CatalogPage({ searchParams }: PageProps<'/catalog'
           })}
         </div>
       ) : models.length ? (
-        <div className="journal catalog-stories catalog-group">
+        <div className="journal catalog-stories">
           {models.map((entry) => (
             <JournalSpread
               key={entry.id}
@@ -65,7 +76,6 @@ export default async function CatalogPage({ searchParams }: PageProps<'/catalog'
               title={entry.title}
               description={entry.description}
               visual={<EntryImage entry={entry} />}
-              visualCaption={<FacadeThumbnail entry={entry} />}
               footerAction={
                 <Link className="promo-link" href={entryPath(entry)} aria-label={'Открыть модель — ' + entry.title}>
                   Открыть модель <span aria-hidden="true">↗</span>
