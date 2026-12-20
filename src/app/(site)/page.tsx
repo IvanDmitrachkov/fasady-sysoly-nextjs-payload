@@ -2,7 +2,8 @@ import Image from 'next/image'
 import Link from 'next/link'
 import type { Catalog, Homepage, Media } from '@/payload-types'
 import { readHomepage, readSiteSettings } from '@/site/read'
-import { entryPath, imageFrom, sectionPath } from './catalog-ui'
+import { entryPath, firstCatalogPhoto, imageFrom, sectionPath } from './catalog-ui'
+import { FactoryMap, factoryMap } from './factory-map'
 
 function Visual({ image, decorative, priority }: {
   image?: number | Media | null
@@ -37,24 +38,25 @@ function ShowcaseCaption({ block }: { block: Homepage['radius'] }) {
   return (
     <div className="showroom-caption">
       <p>{block.description}</p>
-      {section && <Link className="showroom-button" href={sectionPath(section.slug)}>{block.linkLabel}</Link>}
+      {section && (
+        <Link className="promo-link" href={sectionPath(section.slug)}>
+          {block.linkLabel} <span aria-hidden="true">↗</span>
+        </Link>
+      )}
     </div>
   )
 }
 
 export default async function Home() {
   const [home, settings] = await Promise.all([readHomepage(), readSiteSettings()])
-  const { hero, milling, handles, radius, services } = home
-  const { address, email, mapLink, phone, phoneLink, schedule, delivery, warranty } = settings
+  const { hero, milling, handles, radius } = home
+  const { address, email, phone, phoneLink, schedule, delivery, warranty } = settings
   const quickLinks = (home.quickLinks ?? []).flatMap((link) => {
     const href = quickLinkPath(link)
     return href ? [{ ...link, href }] : []
   })
   const models = (milling?.models ?? []).flatMap(({ item, image, id, label }) =>
     publishedItem(item) && item.kind === 'product' ? [{ item, image, id, label }] : [],
-  )
-  const featuredServices = (services?.items ?? []).flatMap(({ item, image, id, label }) =>
-    publishedItem(item) && item.kind === 'service' ? [{ item, image, id, label }] : [],
   )
 
   return (
@@ -87,7 +89,7 @@ export default async function Home() {
               <div className="milling-samples">
                 {models.map(({ item, image, id, label }) => (
                   <Link key={id ?? item.id} href={typeof item.section === 'object' && item.section ? sectionPath(item.section.slug, item.slug) : entryPath(item)}>
-                    <div className="showroom-visual"><Visual image={image ?? item.cover} decorative /></div>
+                    <div className="showroom-visual"><Visual image={image ?? firstCatalogPhoto(item)} decorative /></div>
                     <span>{label || item.title}</span>
                   </Link>
                 ))}
@@ -119,23 +121,6 @@ export default async function Home() {
         </section>
       )}
 
-      {services?.title && (
-        <section className="shell showroom-section">
-          <h2>{services.title}</h2>
-          {featuredServices.length > 0 && (
-            <div className="showroom-services">
-              {featuredServices.map(({ item, image, id, label }) => (
-                <Link key={id ?? item.id} href={entryPath(item)}>
-                  <div className="showroom-visual"><Visual image={image ?? item.cover} decorative /></div>
-                  <h3>{label || item.title}</h3>
-                </Link>
-              ))}
-            </div>
-          )}
-          <div className="showroom-centered"><Link className="showroom-button" href="/services">{services.linkLabel}</Link></div>
-        </section>
-      )}
-
       <section className="shell showroom-section showroom-benefits">
         <h2>Почему мы</h2>
         {home.benefits?.map(({ id, title, description }) => <div key={id ?? title}><h3>{title}</h3><p>{description}</p></div>)}
@@ -150,13 +135,9 @@ export default async function Home() {
           {email && <p><a href={'mailto:' + email}>{email}</a></p>}
           {schedule && <p>{schedule}</p>}
           {address && <p>{address}</p>}
+          <a className="showroom-button" href={factoryMap}>Открыть в Яндекс Картах ↗</a>
         </div>
-        {mapLink && (
-          <a className="showroom-map" href={mapLink}>
-            <div className="showroom-visual"><Visual image={home.contactsImage} decorative /></div>
-            <span className="showroom-button">Открыть на карте ↗</span>
-          </a>
-        )}
+        <FactoryMap />
       </section>
     </div>
   )

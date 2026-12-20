@@ -18,6 +18,10 @@ export function imageFrom(field: Catalog['cover']): Media | undefined {
   return typeof field === 'object' && field?.url ? field : undefined
 }
 
+export function firstCatalogPhoto(entry: Catalog) {
+  return entry.gallery?.map(({ image }) => imageFrom(image)).find(Boolean)
+}
+
 export function FacadeThumbnail({ entry }: { entry: Catalog }) {
   const thumbnail = imageFrom(entry.thumbnail)
   if (!thumbnail?.url) return null
@@ -36,7 +40,7 @@ export function FacadeThumbnail({ entry }: { entry: Catalog }) {
 }
 
 export function EntryImage({ entry, detail = false }: { entry: Catalog; detail?: boolean }) {
-  const cover = imageFrom(entry.cover)
+  const cover = entry.kind === 'product' ? firstCatalogPhoto(entry) : imageFrom(entry.cover)
   const diagram = imageFrom(entry.diagram)
   const media = cover ?? diagram
   return (
@@ -54,8 +58,8 @@ export function EntryImage({ entry, detail = false }: { entry: Catalog; detail?:
   )
 }
 
-function detailPhotos(entry: Catalog) {
-  const gallery = (entry.gallery ?? []).flatMap(({ image, id }) => {
+function galleryPhotos(entry: Catalog) {
+  return (entry.gallery ?? []).flatMap(({ image, id }) => {
     const media = imageFrom(image)
     return media?.url ? [{
       key: id ?? media.id,
@@ -65,15 +69,28 @@ function detailPhotos(entry: Catalog) {
       height: media.height ?? undefined,
     }] : []
   })
-  const cover = imageFrom(entry.cover)
-  if (gallery.length || !cover?.url) return gallery
-  return [{
-    key: cover.id,
-    src: cover.url,
-    alt: cover.alt || entry.title,
-    width: cover.width ?? undefined,
-    height: cover.height ?? undefined,
-  }]
+}
+
+function FacadePhotoGrid({ photos, journal = false }: { photos: ReturnType<typeof galleryPhotos>; journal?: boolean }) {
+  return (
+    <div className={journal ? 'facade-photo-grid journal-photo-grid' : 'facade-photo-grid'}>
+      {photos.map(({ key, src, alt, width, height }) => (
+        <figure className="facade-photo" key={key}>
+          <img src={src} alt={alt} width={width} height={height} loading="lazy" />
+        </figure>
+      ))}
+    </div>
+  )
+}
+
+export function CatalogModelGallery({ entry, mainImage }: { entry: Catalog; mainImage?: Media }) {
+  const seen = new Set([mainImage?.url])
+  const photos = galleryPhotos(entry).filter(({ src }) => {
+    if (seen.has(src)) return false
+    seen.add(src)
+    return true
+  })
+  return photos.length > 0 && <FacadePhotoGrid photos={photos} journal />
 }
 
 export async function EntryDetail({ entry }: { entry: Catalog }) {
@@ -82,8 +99,9 @@ export async function EntryDetail({ entry }: { entry: Catalog }) {
   const service = entry.kind === 'service'
   const diagram = imageFrom(entry.diagram)
   const product = entry.kind === 'product'
+  const cover = imageFrom(entry.cover)
   const thumbnail = product ? imageFrom(entry.thumbnail) : undefined
-  const photos = product ? detailPhotos(entry) : []
+  const photos = product ? galleryPhotos(entry) : []
   const services = (entry.services ?? []).filter(
     (item): item is Catalog => typeof item === 'object' && item.kind === 'service' && item._status === 'published',
   )
@@ -129,16 +147,10 @@ export async function EntryDetail({ entry }: { entry: Catalog }) {
         {photos.length > 0 && (
           <section className="facade-photo-section" aria-labelledby="facade-photo-heading">
             <h2 id="facade-photo-heading">Фасад в деталях</h2>
-            <div className="facade-photo-grid">
-              {photos.map(({ key, src, alt, width, height }) => (
-                <figure className="facade-photo" key={key}>
-                  <img src={src} alt={alt} width={width} height={height} loading="lazy" />
-                </figure>
-              ))}
-            </div>
+            <FacadePhotoGrid photos={photos} />
           </section>
         )}
-        {diagram?.url && (product || imageFrom(entry.cover)) && (
+        {diagram?.url && (product || cover) && (
           <figure className="drawing">
             <figcaption>Схема</figcaption>
             <img src={diagram.url} alt={diagram.alt} width={diagram.width ?? undefined} height={diagram.height ?? undefined} />

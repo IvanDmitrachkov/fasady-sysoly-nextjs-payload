@@ -6,6 +6,7 @@ export function JournalSpread({
   description,
   visual,
   children,
+  gallery,
   footerAction,
 }: {
   id?: string
@@ -13,6 +14,7 @@ export function JournalSpread({
   description: string
   visual: ReactNode
   children?: ReactNode
+  gallery?: ReactNode
   footerAction?: ReactNode
 }) {
   return (
@@ -25,6 +27,7 @@ export function JournalSpread({
         <p>{description}</p>
         {children && <div className="journal-actions">{children}</div>}
       </div>
+      {gallery}
       {footerAction && <footer className="journal-footer">{footerAction}</footer>}
     </article>
   )

@@ -1,10 +1,11 @@
 import Link from 'next/link'
 import { readSiteSettings } from '@/site/read'
+import { FactoryMap, factoryMap } from '../factory-map'
 
 export const metadata = { title: 'Контакты' }
 
 export default async function ContactsPage() {
-  const { address, email, mapLink, phone, phoneLink, schedule, socialUrl } = await readSiteSettings()
+  const { address, email, phone, phoneLink, schedule, socialUrl } = await readSiteSettings()
   return (
     <section className="section shell">
       <h1>Контакты</h1>
@@ -12,7 +13,7 @@ export default async function ContactsPage() {
         <div className="contact-panel">
           <h2>Фабрика «Фасады Сысолы»</h2>
           <p>{address}</p><p>{schedule}</p>
-          {mapLink && <a className="text-link" href={mapLink}>Открыть на карте ↗</a>}
+          <a className="text-link" href={factoryMap}>Открыть в Яндекс Картах ↗</a>
         </div>
         <div className="contact-panel">
           <h2>Связаться с нами</h2>
@@ -22,6 +23,7 @@ export default async function ContactsPage() {
           <Link className="button" href="/order">Запросить расчёт</Link>
         </div>
       </div>
+      <FactoryMap />
     </section>
   )
 }

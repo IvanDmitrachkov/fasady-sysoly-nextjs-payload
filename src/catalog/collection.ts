@@ -1,6 +1,8 @@
 import type { CollectionConfig } from 'payload'
 import { contentCategories } from './categories'
 
+export const catalogGalleryLimit = 9
+
 export const catalogCollection: CollectionConfig = {
   slug: 'catalog',
   labels: { singular: 'Позиция', plural: 'Каталог и услуги' },
@@ -39,7 +41,13 @@ export const catalogCollection: CollectionConfig = {
       admin: { condition: (data) => data.kind === 'product' },
     },
     { name: 'position', label: 'Порядок показа', type: 'number', defaultValue: 100 },
-    { name: 'cover', label: 'Изображение', type: 'upload', relationTo: 'media' },
+    {
+      name: 'cover',
+      label: 'Изображение',
+      type: 'upload',
+      relationTo: 'media',
+      admin: { condition: (data) => data.kind !== 'product' },
+    },
     {
       name: 'thumbnail',
       label: 'Миниатюра фасада',
@@ -54,13 +62,13 @@ export const catalogCollection: CollectionConfig = {
       name: 'gallery',
       label: 'Фотографии фасада',
       type: 'array',
-      maxRows: 8,
+      maxRows: catalogGalleryLimit,
       fields: [
         { name: 'image', label: 'Фотография', type: 'upload', relationTo: 'media', required: true },
       ],
       admin: {
         condition: (data) => data.kind === 'product',
-        description: 'Добавьте от 1 до 8 фотографий. Порядок в этом списке совпадает с порядком на сайте.',
+        description: 'Первое фото становится основным. Остальные показываются в порядке списка.',
       },
     },
     { name: 'diagram', label: 'Схема', type: 'upload', relationTo: 'media' },

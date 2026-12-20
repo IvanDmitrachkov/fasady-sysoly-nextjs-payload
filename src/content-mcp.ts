@@ -3,6 +3,7 @@ import { convertMarkdownToLexical, editorConfigFactory } from '@payloadcms/richt
 import { APIError, UnauthorizedError, type PayloadRequest } from 'payload'
 import { z } from 'zod'
 import { resolveCatalogClassification } from './catalog/classification'
+import { catalogGalleryLimit } from './catalog/collection'
 
 const identityFields = {
   id: z.number().int().positive().optional().describe('ID существующей записи. Для новой записи пропустите.'),
@@ -19,10 +20,10 @@ const catalogDraft = z.object({
   category: z.string().max(120).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional()
     .describe('Адрес раздела каталога либо service для услуги или work для примера работы.'),
   description: z.string().trim().min(1).max(5000).optional(),
-  cover: coverField,
+  cover: coverField.describe('Обложка услуги или примера работы. Для изделия используйте gallery.'),
   thumbnail: mediaId.nullable().optional().describe('ID миниатюры фасада. null убирает миниатюру.'),
-  gallery: z.array(mediaId).max(8).optional()
-    .describe('Полный список ID фото в порядке показа. [] очищает галерею. Пропустите поле, чтобы сохранить текущую галерею.'),
+  gallery: z.array(mediaId).max(catalogGalleryLimit).optional()
+    .describe('Полный список ID фото в порядке показа. Первое фото — основное. [] очищает галерею. Пропустите поле, чтобы сохранить текущую галерею.'),
 })
 
 const newsDraft = z.object({
@@ -195,17 +196,25 @@ export const contentMcp = mcpPlugin({
             if (slug || category || (gallery === undefined && !Object.values(fields).some((value) => value !== undefined))) {
               throw new APIError('При правке укажите ID и хотя бы одно изменение заголовка, описания или изображения.', 400)
             }
+            if (fields.cover !== undefined) {
+              const entry = await req.payload.findByID({ ...operation, id, select: { kind: true } })
+              if (entry.kind === 'product') throw new APIError('Для фотографий изделия используйте gallery.', 400)
+            }
             await validateMedia(req, [fields.cover, fields.thumbnail, ...(gallery ?? [])])
             return draftResult(await req.payload.update({ ...operation, id, data }))
           }
           if (!slug || !fields.title || !category || !fields.description) {
             throw new APIError('Укажите адрес, название, раздел и описание новой записи.', 400)
           }
+          const classification = await resolveCatalogClassification(req.payload, category, req)
+          if (classification.kind === 'product' && fields.cover !== undefined) {
+            throw new APIError('Для фотографий изделия используйте gallery.', 400)
+          }
           await validateMedia(req, [fields.cover, fields.thumbnail, ...(gallery ?? [])])
           return draftResult(await req.payload.create({
             ...operation, data: {
               ...data, slug,
-              ...await resolveCatalogClassification(req.payload, category, req),
+              ...classification,
             },
           }))
         },

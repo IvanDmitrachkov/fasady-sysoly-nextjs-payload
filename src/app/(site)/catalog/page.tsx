@@ -1,7 +1,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { readCatalog, readCatalogSections } from '@/catalog/read'
-import { entryPath, EntryImage, FacadeThumbnail, imageFrom, sectionPath } from '../catalog-ui'
+import { CatalogModelGallery, entryPath, EntryImage, FacadeThumbnail, firstCatalogPhoto, imageFrom, sectionPath } from '../catalog-ui'
 import { JournalSpread } from '../journal-spread'
 
 export const metadata = { title: 'Каталог фасадов' }
@@ -69,24 +69,30 @@ export default async function CatalogPage({ searchParams }: PageProps<'/catalog'
         </div>
       ) : models.length ? (
         <div className="journal catalog-stories">
-          {models.map((entry) => (
-            <JournalSpread
-              key={entry.id}
-              id={'model-' + entry.slug}
-              title={entry.title}
-              description={entry.description}
-              visual={
-                !imageFrom(entry.cover) && !imageFrom(entry.diagram) && imageFrom(entry.thumbnail)
-                  ? <FacadeThumbnail entry={entry} />
-                  : <EntryImage entry={entry} />
-              }
-              footerAction={
-                <Link className="promo-link" href={entryPath(entry)} aria-label={'Открыть модель — ' + entry.title}>
-                  Открыть модель <span aria-hidden="true">↗</span>
-                </Link>
-              }
-            />
-          ))}
+          {models.map((entry) => {
+            const primary = firstCatalogPhoto(entry) ?? imageFrom(entry.diagram)
+            const thumbnail = primary ? undefined : imageFrom(entry.thumbnail)
+
+            return (
+              <JournalSpread
+                key={entry.id}
+                id={'model-' + entry.slug}
+                title={entry.title}
+                description={entry.description}
+                visual={
+                  thumbnail
+                    ? <FacadeThumbnail entry={entry} />
+                    : <EntryImage entry={entry} />
+                }
+                gallery={<CatalogModelGallery entry={entry} mainImage={primary ?? thumbnail} />}
+                footerAction={
+                  <Link className="promo-link" href={entryPath(entry)} aria-label={'Открыть модель — ' + entry.title}>
+                    Открыть модель <span aria-hidden="true">↗</span>
+                  </Link>
+                }
+              />
+            )
+          })}
         </div>
       ) : <p>В этом разделе пока нет опубликованных изделий.</p>}
     </section>
