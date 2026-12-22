@@ -23,20 +23,28 @@ export default async function PricesPage() {
       <p className="intro">Стоимость изготовления и отделки фасадов. Итоговый расчёт по вашим размерам можно запросить ниже.</p>
       {groups.size ? (
         <div className="price-list">
-          {sortedGroups.map(([key, { title, rows }]) => (
-            <table className="price-list-table" key={key}>
-              <caption>{title}</caption>
-              <thead><tr><th scope="col">Изделие или услуга</th><th scope="col">Цена</th><th scope="col">Срок</th></tr></thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.id}>
-                    <th scope="row">{row.title}{row.notes && <small>{row.notes}</small>}</th>
-                    <td>{row.price}</td>
-                    <td>{row.leadTime || '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          {sortedGroups.map(([key, { title, rows }], index) => (
+            <div
+              className="price-list-scroll"
+              key={key}
+              role="region"
+              aria-labelledby={`price-group-${index}`}
+              tabIndex={0}
+            >
+              <table className="price-list-table">
+                <caption id={`price-group-${index}`}>{title}</caption>
+                <thead><tr><th scope="col">Изделие или услуга</th><th scope="col">Цена</th><th scope="col">Срок</th></tr></thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.id}>
+                      <th scope="row">{row.title}{row.notes && <small>{row.notes}</small>}</th>
+                      <td>{row.price}</td>
+                      <td>{row.leadTime || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           ))}
         </div>
       ) : <p className="price-list-empty">Прайс-лист пока готовится.</p>}

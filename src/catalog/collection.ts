@@ -6,7 +6,11 @@ export const catalogGalleryLimit = 9
 export const catalogCollection: CollectionConfig = {
   slug: 'catalog',
   labels: { singular: 'Позиция', plural: 'Каталог и услуги' },
-  admin: { useAsTitle: 'title', defaultColumns: ['title', 'kind', 'section', '_status'] },
+  admin: {
+    description: 'Карточки для разделов «Каталог», «Услуги» и «Примеры работ». Выберите тип записи, а для изделия укажите раздел каталога.',
+    useAsTitle: 'title',
+    defaultColumns: ['title', 'kind', 'section', '_status'],
+  },
   access: {
     read: ({ req }) => req.user ? true : { _status: { equals: 'published' } },
     create: ({ req }) => Boolean(req.user),

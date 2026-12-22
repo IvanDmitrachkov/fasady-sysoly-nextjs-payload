@@ -12,6 +12,7 @@ import * as migration_20261219_133255_add_mcp_price_draft_permission from './202
 import * as migration_20261219_164807_add_mcp_media_upload_permission from './20261219_164807_add_mcp_media_upload_permission';
 import * as migration_20261219_165219_add_mcp_media_search_permission from './20261219_165219_add_mcp_media_search_permission';
 import * as migration_20261220_110000_use_gallery_for_product_cover from './20261220_110000_use_gallery_for_product_cover';
+import * as migration_20261222_070205_add_additional_contacts from './20261222_070205_add_additional_contacts';
 
 export const migrations = [
   {
@@ -77,11 +78,16 @@ export const migrations = [
   {
     up: migration_20261219_165219_add_mcp_media_search_permission.up,
     down: migration_20261219_165219_add_mcp_media_search_permission.down,
-    name: '20261219_165219_add_mcp_media_search_permission'
+    name: '20261219_165219_add_mcp_media_search_permission',
   },
   {
     up: migration_20261220_110000_use_gallery_for_product_cover.up,
     down: migration_20261220_110000_use_gallery_for_product_cover.down,
     name: '20261220_110000_use_gallery_for_product_cover',
+  },
+  {
+    up: migration_20261222_070205_add_additional_contacts.up,
+    down: migration_20261222_070205_add_additional_contacts.down,
+    name: '20261222_070205_add_additional_contacts'
   },
 ];

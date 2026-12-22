@@ -37,7 +37,11 @@ export default buildConfig({
     {
       slug: 'prices',
       labels: { singular: 'Строка прайса', plural: 'Прайс-лист' },
-      admin: { useAsTitle: 'title', defaultColumns: ['title', 'priceGroup', 'price', 'leadTime', '_status'] },
+      admin: {
+        description: 'Цены, сроки и условия для страницы «Прайс-лист». Привяжите строку к изделию или услуге, чтобы цена и срок также отображались в карточке.',
+        useAsTitle: 'title',
+        defaultColumns: ['title', 'priceGroup', 'price', 'leadTime', '_status'],
+      },
       access: { read: published, create: signedIn, update: signedIn, delete: signedIn },
       versions: { drafts: true },
       fields: [
@@ -62,12 +66,16 @@ export default buildConfig({
     {
       slug: 'users',
       auth: true,
-      admin: { useAsTitle: 'email' },
+      admin: {
+        description: 'Учётные записи для входа в админку сайта.',
+        useAsTitle: 'email',
+      },
       fields: [],
     },
     {
       slug: 'media',
       labels: { singular: 'Изображение', plural: 'Изображения' },
+      admin: { description: 'Медиатека сайта. Загружайте сюда фотографии изделий, обложки новостей и изображения для страниц.' },
       access: { read: () => true, create: signedIn, update: signedIn, delete: signedIn },
       upload: {
         staticDir: join(dataDir, 'media'),
@@ -78,7 +86,11 @@ export default buildConfig({
     {
       slug: 'news',
       labels: { singular: 'Новость', plural: 'Новости' },
-      admin: { useAsTitle: 'title', defaultColumns: ['title', 'publishedAt', '_status'] },
+      admin: {
+        description: 'Публикации для раздела «Новости». У каждой новости есть своя страница. Черновики видны в админке.',
+        useAsTitle: 'title',
+        defaultColumns: ['title', 'publishedAt', '_status'],
+      },
       access: { read: published, create: signedIn, update: signedIn, delete: signedIn },
       versions: { drafts: true },
       fields: [

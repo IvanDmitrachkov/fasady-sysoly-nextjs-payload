@@ -116,7 +116,7 @@ body { font-family: 'Golos Text Variable', Arial, sans-serif; }
 .header-inner { min-height: 65px; }
 .header-inner nav { gap: clamp(.85rem, 1.6vw, 1.6rem); }
 .header-inner nav a { font-size: .85rem; }
-.header-phone { font-weight: 700; white-space: nowrap; }
+.header-phone { font-size: clamp(1.05rem, 4.5vw, 1.3rem); font-weight: 700; white-space: nowrap; }
 .site-footer { background: #292929; color: #fff; }
 .footer-inner {
   display: grid;
@@ -196,8 +196,8 @@ body { font-family: 'Golos Text Variable', Arial, sans-serif; }
 .showroom-contacts a:hover { text-decoration: underline; }
 .showroom-contacts .showroom-button { margin-top: 1rem; }
 @media (max-width: 700px) {
-  .header-inner { column-gap: .5rem; }
-  .header-phone { font-size: .89rem; }
+  .header-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .5rem; }
+  .header-inner nav { grid-column: 1 / -1; }
   .showroom-hero { min-height: 0; }
   .showroom-hero-copy { padding-top: 132px; padding-bottom: 2.5rem; }
   .showroom-hero h1 { font-size: clamp(1.95rem, 8.6vw, 3.65rem); }
@@ -420,7 +420,8 @@ body { font-family: 'Golos Text Variable', Arial, sans-serif; }
 }
 
 .price-list { max-width: 62rem; margin-top: clamp(2.2rem, 5vw, 4.5rem); display: grid; gap: clamp(2rem, 5vw, 4rem); }
-.price-list-table { width: 100%; text-align: left; border-collapse: collapse; }
+.price-list-scroll { min-width: 0; overflow-x: auto; }
+.price-list-table { width: 100%; min-width: 48rem; text-align: left; border-collapse: collapse; }
 .price-list-table caption { text-align: left; font-size: clamp(1.35rem, 3vw, 2.4rem); font-weight: 700; padding-bottom: .85rem; }
 .price-list-table thead { background: #f3efeb; }
 .price-list-table th, .price-list-table td { vertical-align: top; border-bottom: 1px solid var(--line); padding: .8rem clamp(.35rem, 2vw, 1rem); }
@@ -429,8 +430,10 @@ body { font-family: 'Golos Text Variable', Arial, sans-serif; }
 .price-list-table td:last-child { color: var(--muted); }
 .price-list-table small { display: block; color: var(--muted); font-weight: 400; white-space: pre-line; margin-top: .35rem; }
 .price-list-empty { margin-top: 1.6rem; color: var(--muted); }
-@media (max-width: 500px) {
-  .price-list-table { font-size: .82rem; overflow-wrap: anywhere; }
+
+@media (max-width: 760px) {
+  .price-list-table { table-layout: fixed; }
+  .price-list-table thead th:first-child { width: 70vw; }
 }
 
 .showroom-multiline { white-space: pre-line; }

@@ -157,6 +157,8 @@ export interface PayloadMcpApiKeyAuthOperations {
   };
 }
 /**
+ * Карточки для разделов «Каталог», «Услуги» и «Примеры работ». Выберите тип записи, а для изделия укажите раздел каталога.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "catalog".
  */
@@ -199,6 +201,8 @@ export interface Catalog {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Группы изделий на странице «Каталог». Здесь задаются название, адрес, оформление и порядок показа разделов.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "catalog-sections".
  */
@@ -218,6 +222,8 @@ export interface CatalogSection {
   createdAt: string;
 }
 /**
+ * Медиатека сайта. Загружайте сюда фотографии изделий, обложки новостей и изображения для страниц.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
@@ -237,6 +243,8 @@ export interface Media {
   focalY?: number | null;
 }
 /**
+ * Названия и порядок групп на странице «Прайс-лист». Цены и сроки редактируются в коллекции «Прайс-лист».
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "price-groups".
  */
@@ -248,6 +256,8 @@ export interface PriceGroup {
   createdAt: string;
 }
 /**
+ * Цены, сроки и условия для страницы «Прайс-лист». Привяжите строку к изделию или услуге, чтобы цена и срок также отображались в карточке.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "prices".
  */
@@ -269,6 +279,8 @@ export interface Price {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Учётные записи для входа в админку сайта.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
  */
@@ -295,6 +307,8 @@ export interface User {
   collection: 'users';
 }
 /**
+ * Публикации для раздела «Новости». У каждой новости есть своя страница. Черновики видны в админке.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "news".
  */
@@ -324,7 +338,7 @@ export interface News {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * API keys control which collections, resources, tools, and prompts MCP clients can access
+ * Адрес MCP рабочего сайта: https://fasady-sysoly.ru/api/mcp. Включите ключ и отметьте нужные разрешения. В настройках MCP-клиента укажите адрес сервера и используйте ключ как Bearer-токен.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-mcp-api-keys".
@@ -755,6 +769,8 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   createdAt?: T;
 }
 /**
+ * Общие контакты, график работы, условия доставки и гарантии, которые используются на страницах сайта.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings".
  */
@@ -765,12 +781,28 @@ export interface SiteSetting {
   address: string;
   schedule: string;
   socialUrl?: string | null;
+  /**
+   * Показываются на странице «Контакты» в порядке списка.
+   */
+  additionalContacts?:
+    | {
+        title: string;
+        type: 'phone' | 'website' | 'vk' | 'instagram' | 'max' | 'other';
+        /**
+         * Введите номер, полную ссылку с https:// или текст.
+         */
+        value: string;
+        id?: string | null;
+      }[]
+    | null;
   delivery: string;
   warranty: string;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
 /**
+ * Первый экран, быстрые ссылки, подборки изделий и услуг и преимущества на главной странице сайта.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "homepage".
  */
@@ -853,6 +885,8 @@ export interface Homepage {
   createdAt?: string | null;
 }
 /**
+ * Текст и ссылки для страницы «Как заказать». Условия доставки и гарантии редактируются в «Настройках сайта».
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "order-page".
  */
@@ -886,6 +920,14 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   address?: T;
   schedule?: T;
   socialUrl?: T;
+  additionalContacts?:
+    | T
+    | {
+        title?: T;
+        type?: T;
+        value?: T;
+        id?: T;
+      };
   delivery?: T;
   warranty?: T;
   updatedAt?: T;

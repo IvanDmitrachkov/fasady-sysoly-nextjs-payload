@@ -94,8 +94,15 @@ const homepageDescription = 'Содержимое главной страниц�
 const orderDescription = 'Инструкция на странице /order. Текст и ссылки хранятся в поле instructions. Доставка и гарантия берутся из site-settings.'
 const newsDescription = 'Новости с заголовком, датой, обложкой и текстом. Публичные страницы находятся под /news.'
 
+const productionMcpUrl = 'https://fasady-sysoly.ru/api/mcp'
+const connectionInstructions = [
+  `Адрес MCP рабочего сайта: ${productionMcpUrl}.`,
+  'Включите ключ и отметьте нужные разрешения. В настройках MCP-клиента укажите адрес сервера и используйте ключ как Bearer-токен.',
+]
+
 const siteInstructions = [
   'Вы подключены к редакционной CMS сайта «Фасады Сысолы».',
+  ...connectionInstructions,
   catalogDescription,
   sectionsDescription,
   pricesDescription,
@@ -123,6 +130,8 @@ export const contentMcp = mcpPlugin({
   },
   overrideApiKeyCollection: (collection) => ({
     ...collection,
+    labels: { singular: 'Ключ MCP', plural: 'Ключи MCP' },
+    admin: { ...collection.admin, description: connectionInstructions.join(' ') },
     fields: collection.fields.map((field) => field.type !== 'collapsible' ? field : {
       ...field,
       fields: field.fields.map((child) =>

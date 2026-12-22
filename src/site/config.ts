@@ -1,4 +1,5 @@
 import type { Access, CollectionConfig, Field, GlobalConfig } from 'payload'
+import { isPhoneNumber } from './contact-links'
 
 const signedIn: Access = ({ req }) => Boolean(req.user)
 const publicRead = () => true
@@ -35,7 +36,11 @@ function featured(name: string, label: string, kind: 'product' | 'service'): Fie
 export const catalogSections: CollectionConfig = {
   slug: 'catalog-sections',
   labels: { singular: 'Раздел каталога', plural: 'Разделы каталога' },
-  admin: { useAsTitle: 'title', defaultColumns: ['title', 'slug', 'position'] },
+  admin: {
+    description: 'Группы изделий на странице «Каталог». Здесь задаются название, адрес, оформление и порядок показа разделов.',
+    useAsTitle: 'title',
+    defaultColumns: ['title', 'slug', 'position'],
+  },
   access: referenceAccess,
   fields: [
     { name: 'title', label: 'Название', type: 'text', required: true },
@@ -58,7 +63,11 @@ export const catalogSections: CollectionConfig = {
 export const priceGroups: CollectionConfig = {
   slug: 'price-groups',
   labels: { singular: 'Раздел прайса', plural: 'Разделы прайса' },
-  admin: { useAsTitle: 'title', defaultColumns: ['title', 'position'] },
+  admin: {
+    description: 'Названия и порядок групп на странице «Прайс-лист». Цены и сроки редактируются в коллекции «Прайс-лист».',
+    useAsTitle: 'title',
+    defaultColumns: ['title', 'position'],
+  },
   access: referenceAccess,
   fields: [
     { name: 'title', label: 'Название', type: 'text', required: true, unique: true },
@@ -69,12 +78,13 @@ export const priceGroups: CollectionConfig = {
 export const siteSettings: GlobalConfig = {
   slug: 'site-settings',
   label: 'Настройки сайта',
+  admin: { description: 'Общие контакты, график работы, условия доставки и гарантии, которые используются на страницах сайта.' },
   access: globalAccess,
   fields: [
     {
       name: 'phone', label: 'Телефон', type: 'text', required: true,
       validate: (value: string | null | undefined) =>
-        Boolean(value && /^\+?[0-9 ()-]+$/.test(value) && /\d/.test(value)) || 'Укажите номер телефона.',
+        Boolean(value && isPhoneNumber(value)) || 'Укажите номер телефона.',
     },
     { name: 'email', label: 'Почта', type: 'email', required: true },
     { name: 'address', label: 'Адрес', type: 'text', required: true },
@@ -84,6 +94,34 @@ export const siteSettings: GlobalConfig = {
       validate: (value: string | null | undefined) =>
         !value || /^https:\/\//i.test(value) || 'Укажите ссылку, начинающуюся с https://.',
     },
+    {
+      name: 'additionalContacts', label: 'Дополнительные контакты', type: 'array',
+      labels: { singular: 'Дополнительный контакт', plural: 'Дополнительные контакты' },
+      admin: { description: 'Показываются на странице «Контакты» в порядке списка.' },
+      fields: [
+        { name: 'title', label: 'Заголовок', type: 'text', required: true },
+        {
+          name: 'type', label: 'Тип', type: 'select', required: true, defaultValue: 'other',
+          options: [
+            { value: 'phone', label: 'Телефон' },
+            { value: 'website', label: 'Сайт' },
+            { value: 'vk', label: 'ВКонтакте' },
+            { value: 'instagram', label: 'Instagram' },
+            { value: 'max', label: 'MAX' },
+            { value: 'other', label: 'Другое' },
+          ],
+        },
+        {
+          name: 'value', label: 'Значение', type: 'text', required: true,
+          admin: { description: 'Введите номер, полную ссылку с https:// или текст.' },
+          validate: (value: string | null | undefined, { siblingData }: { siblingData: { type?: string } }) => {
+            if (!value?.trim()) return 'Укажите значение контакта.'
+            if (siblingData.type === 'phone' && !isPhoneNumber(value.trim())) return 'Укажите номер телефона.'
+            return true
+          },
+        },
+      ],
+    },
     { name: 'delivery', label: 'Условия доставки', type: 'textarea', required: true },
     { name: 'warranty', label: 'Гарантия', type: 'textarea', required: true },
   ],
@@ -92,6 +130,7 @@ export const siteSettings: GlobalConfig = {
 export const orderPage: GlobalConfig = {
   slug: 'order-page',
   label: 'Как заказать',
+  admin: { description: 'Текст и ссылки для страницы «Как заказать». Условия доставки и гарантии редактируются в «Настройках сайта».' },
   access: globalAccess,
   fields: [{ name: 'instructions', label: 'Инструкция', type: 'richText' }],
 }
@@ -99,6 +138,7 @@ export const orderPage: GlobalConfig = {
 export const homepage: GlobalConfig = {
   slug: 'homepage',
   label: 'Главная страница',
+  admin: { description: 'Первый экран, быстрые ссылки, подборки изделий и услуг и преимущества на главной странице сайта.' },
   access: globalAccess,
   fields: [
     {
