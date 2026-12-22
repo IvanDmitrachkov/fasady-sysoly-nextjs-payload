@@ -5,6 +5,7 @@ import { sqliteAdapter } from '@payloadcms/db-sqlite'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { ru } from '@payloadcms/translations/languages/ru'
 import { buildConfig, type Access } from 'payload'
+import sharp from 'sharp'
 import { catalogCollection } from './catalog/collection'
 import { contentMcp } from './content-mcp'
 import { catalogSections, homepage, orderPage, priceGroups, siteSettings } from './site/config'
@@ -19,6 +20,7 @@ const published: Access = ({ req }) =>
 
 export default buildConfig({
   secret: process.env.PAYLOAD_SECRET || '',
+  sharp,
   admin: { user: 'users', importMap: { baseDir: configDir } },
   i18n: { fallbackLanguage: 'ru', supportedLanguages: { ru } },
   editor: lexicalEditor(),

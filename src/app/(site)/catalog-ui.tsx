@@ -71,9 +71,9 @@ function galleryPhotos(entry: Catalog) {
   })
 }
 
-function FacadePhotoGrid({ photos, journal = false }: { photos: ReturnType<typeof galleryPhotos>; journal?: boolean }) {
+function FacadePhotoGrid({ photos }: { photos: ReturnType<typeof galleryPhotos> }) {
   return (
-    <div className={journal ? 'facade-photo-grid journal-photo-grid' : 'facade-photo-grid'}>
+    <div className="facade-photo-grid">
       {photos.map(({ key, src, alt, width, height }) => (
         <figure className="facade-photo" key={key}>
           <img src={src} alt={alt} width={width} height={height} loading="lazy" />
@@ -81,16 +81,6 @@ function FacadePhotoGrid({ photos, journal = false }: { photos: ReturnType<typeo
       ))}
     </div>
   )
-}
-
-export function CatalogModelGallery({ entry, mainImage }: { entry: Catalog; mainImage?: Media }) {
-  const seen = new Set([mainImage?.url])
-  const photos = galleryPhotos(entry).filter(({ src }) => {
-    if (seen.has(src)) return false
-    seen.add(src)
-    return true
-  })
-  return photos.length > 0 && <FacadePhotoGrid photos={photos} journal />
 }
 
 export async function EntryDetail({ entry }: { entry: Catalog }) {

@@ -1,7 +1,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { readCatalog, readCatalogSections } from '@/catalog/read'
-import { CatalogModelGallery, entryPath, EntryImage, FacadeThumbnail, firstCatalogPhoto, imageFrom, sectionPath } from '../catalog-ui'
+import { entryPath, EntryImage, FacadeThumbnail, firstCatalogPhoto, imageFrom, sectionPath } from '../catalog-ui'
 import { JournalSpread } from '../journal-spread'
 
 export const metadata = { title: 'Каталог фасадов' }
@@ -84,7 +84,6 @@ export default async function CatalogPage({ searchParams }: PageProps<'/catalog'
                     ? <FacadeThumbnail entry={entry} />
                     : <EntryImage entry={entry} />
                 }
-                gallery={<CatalogModelGallery entry={entry} mainImage={primary ?? thumbnail} />}
                 footerAction={
                   <Link className="promo-link" href={entryPath(entry)} aria-label={'Открыть модель — ' + entry.title}>
                     Открыть модель <span aria-hidden="true">↗</span>
