@@ -44,7 +44,7 @@ jobs:
     env:
       SERVER_USER: ${{ secrets.SERVER_USER }}
       SERVER_IP: ${{ secrets.SERVER_IP }}
-      SERVER_PATH: ${{ secrets.SERVER_PATH }}
+      SERVER_PATH: ${{ vars.SERVER_PATH }}
       SSHPASS: ${{ secrets.PASSWORD }}
     steps:
       - uses: actions/download-artifact@v4
@@ -54,7 +54,7 @@ jobs:
         run: |
           : "${SERVER_USER:?Set the SERVER_USER secret}"
           : "${SERVER_IP:?Set the SERVER_IP secret}"
-          : "${SERVER_PATH:?Set the SERVER_PATH secret}"
+          : "${SERVER_PATH:?Set the SERVER_PATH repository variable}"
           [[ "$SERVER_PATH" == /* && -n "${SERVER_PATH%/}" ]]
           : "${SSHPASS:?Set the PASSWORD secret}"
           sudo apt-get install -y sshpass
