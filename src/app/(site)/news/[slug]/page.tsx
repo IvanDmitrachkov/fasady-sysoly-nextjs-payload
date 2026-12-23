@@ -1,11 +1,30 @@
 import config from '@/payload.config'
-import { RichText } from '@payloadcms/richtext-lexical/react'
+import { RichText, type JSXConvertersFunction } from '@payloadcms/richtext-lexical/react'
 import Link from 'next/link'
+import { MediaImage } from '../../media-image'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 import { cache } from 'react'
 
 export const dynamic = 'force-dynamic'
+
+const articleImageSizes = '(max-width: 792px) calc(100vw - 2rem), 760px'
+
+const converters: JSXConvertersFunction = ({ defaultConverters }) => ({
+  ...defaultConverters,
+  upload: (args) => {
+    const { node } = args
+    if (node.relationTo !== 'media') {
+      const fallback = defaultConverters.upload
+      return typeof fallback === 'function' ? fallback(args) : fallback
+    }
+    const media = node.value
+    if (!media || typeof media !== 'object') return null
+
+    const alt = typeof node.fields?.alt === 'string' ? node.fields.alt : undefined
+    return <MediaImage media={media} alt={alt} sizes={articleImageSizes} className="h-auto max-w-full" />
+  },
+})
 
 const findNews = cache(async (slug: string) => {
   const payload = await getPayload({ config })
@@ -38,9 +57,9 @@ export default async function NewsDetail({ params }: PageProps<'/news/[slug]'>) 
         {new Intl.DateTimeFormat('ru-RU', { dateStyle: 'long', timeZone: 'Europe/Moscow' }).format(new Date(news.publishedAt))}
       </time>
       {cover?.url && (
-        <img src={cover.url} alt={cover.alt} width={cover.width ?? undefined} height={cover.height ?? undefined} className="mt-6 h-auto w-full rounded" />
+        <MediaImage media={cover} sizes={articleImageSizes} className="mt-6 h-auto w-full rounded" />
       )}
-      <RichText data={news.body} className="mt-6 space-y-4 leading-relaxed [&_a]:underline [&_h2]:text-2xl [&_h3]:text-xl [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6" />
+      <RichText data={news.body} converters={converters} className="mt-6 space-y-4 leading-relaxed [&_a]:underline [&_h2]:text-2xl [&_h3]:text-xl [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6" />
     </article>
   )
 }

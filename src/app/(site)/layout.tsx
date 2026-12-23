@@ -22,10 +22,10 @@ const menu = [
   ['/contacts', 'Контакты'],
 ]
 
-function Brand() {
+function Brand({ sizes }: { sizes: string }) {
   return (
     <Link href="/" className="brand">
-      <Image className="brand-logo" src="/logo.png" width={378} height={404} alt="" unoptimized />
+      <Image className="brand-logo" src="/logo.png" width={144} height={154} alt="" sizes={sizes} />
       <span>Фасады Сысолы</span>
     </Link>
   )
@@ -39,7 +39,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
       <body>
         <header className="site-header">
           <div className="shell header-inner">
-            <Brand />
+            <Brand sizes="(max-width: 780px) 26px, 40px" />
             <nav aria-label="Основное меню">
               {menu.map(([href, label]) => <Link key={href} href={href}>{label}</Link>)}
             </nav>
@@ -53,7 +53,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
         <footer className="site-footer">
           <div className="shell footer-inner">
             <div className="footer-brand">
-              <Brand />
+              <Brand sizes="(max-width: 900px) 45px, 68px" />
               <p>Мебельные фасады на заказ</p>
             </div>
             <nav className="footer-nav" aria-labelledby="footer-nav-heading">

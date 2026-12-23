@@ -1,7 +1,11 @@
 import type { Catalog, Media } from '@/payload-types'
 import { readPrices } from '@/catalog/read'
+import Image from 'next/image'
 import Link from 'next/link'
 import { Inquiry } from './inquiry'
+import { MediaImage } from './media-image'
+
+const columnSizes = '(max-width: 760px) calc(100vw - 2rem), (max-width: 1420px) 57vw, 820px'
 
 export function entryPath(entry: Catalog) {
   if (entry.kind === 'work') return '/works'
@@ -28,13 +32,9 @@ export function FacadeThumbnail({ entry }: { entry: Catalog }) {
 
   return (
     <figure className="facade-thumbnail">
-      <img
-        src={thumbnail.url}
-        alt={thumbnail.alt || entry.title}
-        width={thumbnail.width ?? undefined}
-        height={thumbnail.height ?? undefined}
-        loading="lazy"
-      />
+      <div>
+        <Image src={thumbnail.url} alt={thumbnail.alt || entry.title} fill sizes={columnSizes} />
+      </div>
     </figure>
   )
 }
@@ -46,11 +46,11 @@ export function EntryImage({ entry, detail = false }: { entry: Catalog; detail?:
   return (
     <div className={'entry-image' + (!cover && diagram ? ' diagram-image' : '') + (detail ? ' detail-image' : '')}>
       {media?.url ? (
-        <img
+        <Image
           src={media.url}
           alt={media.alt || entry.title}
-          width={media.width ?? undefined}
-          height={media.height ?? undefined}
+          fill
+          sizes={columnSizes}
           loading={detail ? 'eager' : 'lazy'}
         />
       ) : <p className="entry-image-placeholder">Фото пока нет</p>}
@@ -65,8 +65,6 @@ function galleryPhotos(entry: Catalog) {
       key: id ?? media.id,
       src: media.url,
       alt: media.alt || entry.title,
-      width: media.width ?? undefined,
-      height: media.height ?? undefined,
     }] : []
   })
 }
@@ -74,11 +72,17 @@ function galleryPhotos(entry: Catalog) {
 function FacadePhotoGrid({ photos }: { photos: ReturnType<typeof galleryPhotos> }) {
   return (
     <div className="facade-photo-grid">
-      {photos.map(({ key, src, alt, width, height }) => (
-        <figure className="facade-photo" key={key}>
-          <img src={src} alt={alt} width={width} height={height} loading="lazy" />
-        </figure>
-      ))}
+      {photos.map(({ key, src, alt }, index) => {
+        const fullWidth = index === photos.length - 1 && photos.length % 2 === 1
+        const sizes = fullWidth
+          ? '(max-width: 760px) calc(100vw - 2rem), (max-width: 1420px) calc(100vw - 5rem), 1340px'
+          : columnSizes
+        return (
+          <figure className="facade-photo" key={key}>
+            <Image src={src} alt={alt} fill sizes={sizes} />
+          </figure>
+        )
+      })}
     </div>
   )
 }
@@ -143,7 +147,7 @@ export async function EntryDetail({ entry }: { entry: Catalog }) {
         {diagram?.url && (product || cover) && (
           <figure className="drawing">
             <figcaption>Схема</figcaption>
-            <img src={diagram.url} alt={diagram.alt} width={diagram.width ?? undefined} height={diagram.height ?? undefined} />
+            <MediaImage media={diagram} sizes="(max-width: 760px) calc(100vw - 2rem), 900px" />
           </figure>
         )}
       </article>

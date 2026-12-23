@@ -30,7 +30,7 @@ h2 { font-size: clamp(1.6rem, 3.2vw, 3.15rem); font-weight: 650; letter-spacing:
 .actions { display: flex; gap: .65rem; flex-wrap: wrap; margin-top: 1.75rem; }
 .section { padding-block: clamp(2.7rem, 6vw, 5.4rem); }
 .text-link, .back-link { color: var(--green); font-weight: 650; text-decoration: underline; }
-.entry-image { aspect-ratio: 1.15; background: #e8e8df; overflow: hidden; }
+.entry-image { position: relative; aspect-ratio: 1.15; background: #e8e8df; overflow: hidden; }
 .entry-image-placeholder { display: grid; place-items: center; height: 100%; margin: 0; }
 .entry-image img { width: 100%; height: 100%; object-fit: cover; }
 .diagram-image { background: #fff; }
@@ -319,6 +319,7 @@ body { font-family: 'Golos Text Variable', Arial, sans-serif; }
   padding: clamp(1rem, 4vw, 3rem);
   background: #f3f3f3;
 }
+.facade-thumbnail > div { position: relative; height: 100%; }
 .facade-thumbnail img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .journal-visual .facade-thumbnail { height: 100%; aspect-ratio: auto; }
 

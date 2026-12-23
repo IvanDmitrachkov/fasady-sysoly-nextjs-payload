@@ -5,10 +5,11 @@ import { readHomepage, readSiteSettings } from '@/site/read'
 import { entryPath, firstCatalogPhoto, imageFrom, sectionPath } from './catalog-ui'
 import { FactoryMap, factoryMap } from './factory-map'
 
-function Visual({ image, decorative, priority }: {
+function Visual({ image, decorative, priority, sizes }: {
   image?: number | Media | null
   decorative?: boolean
   priority?: boolean
+  sizes: string
 }) {
   const media = imageFrom(image)
   if (!media?.url) return null
@@ -18,7 +19,7 @@ function Visual({ image, decorative, priority }: {
       alt={decorative ? '' : media.alt}
       fill
       preload={priority}
-      sizes="(max-width: 700px) 100vw, 55vw"
+      sizes={sizes}
     />
   )
 }
@@ -63,9 +64,9 @@ export default async function Home() {
     <div className="showroom">
       <section className="showroom-hero" aria-labelledby="hero-title">
         <div className="showroom-collage" aria-hidden="true">
-          <div className="collage-left"><Visual image={hero?.left} decorative priority /></div>
-          <div className="collage-top"><Visual image={hero?.top} decorative /></div>
-          <div className="collage-side"><Visual image={hero?.side} decorative /></div>
+          <div className="collage-left"><Visual image={hero?.left} decorative priority sizes="(max-width: 700px) 51vw, 34vw" /></div>
+          <div className="collage-top"><Visual image={hero?.top} decorative sizes="(max-width: 700px) 45vw, 36vw" /></div>
+          <div className="collage-side"><Visual image={hero?.side} decorative sizes="14vw" /></div>
         </div>
         <div className="shell showroom-hero-copy">
           <h1 id="hero-title" className="showroom-multiline">{hero?.title || 'Фасады Сысолы'}</h1>
@@ -84,12 +85,12 @@ export default async function Home() {
         <section className="shell showroom-section">
           <h2 className="showroom-multiline">{milling.title}</h2>
           <div className="showroom-gallery milling-gallery">
-            <div className="showroom-visual"><Visual image={milling.cover} /></div>
+            <div className="showroom-visual"><Visual image={milling.cover} sizes="(max-width: 700px) calc(100vw - 2rem), (max-width: 1420px) 55vw, 740px" /></div>
             {models.length > 0 && (
               <div className="milling-samples">
                 {models.map(({ item, image, id, label }) => (
                   <Link key={id ?? item.id} href={typeof item.section === 'object' && item.section ? sectionPath(item.section.slug, item.slug) : entryPath(item)}>
-                    <div className="showroom-visual"><Visual image={image ?? firstCatalogPhoto(item)} decorative /></div>
+                    <div className="showroom-visual"><Visual image={image ?? firstCatalogPhoto(item)} decorative sizes="(max-width: 700px) 46vw, (max-width: 1420px) 21vw, 290px" /></div>
                     <span>{label || item.title}</span>
                   </Link>
                 ))}
@@ -104,8 +105,8 @@ export default async function Home() {
         <section className="shell showroom-section">
           <h2 className="showroom-multiline">{handles.title}</h2>
           <div className="showroom-gallery handles-gallery">
-            <div className="showroom-visual"><Visual image={handles.cover} /></div>
-            {handles.detail && <div className="showroom-visual handle-detail"><Visual image={handles.detail} /></div>}
+            <div className="showroom-visual"><Visual image={handles.cover} sizes="(max-width: 700px) 57vw, (max-width: 1420px) 55vw, 740px" /></div>
+            {handles.detail && <div className="showroom-visual handle-detail"><Visual image={handles.detail} sizes="(max-width: 1420px) 43vw, 580px" /></div>}
           </div>
           <ShowcaseCaption block={handles} />
         </section>
@@ -115,7 +116,7 @@ export default async function Home() {
         <section className="shell showroom-section">
           <h2 className="showroom-multiline">{radius.title}</h2>
           <div className="showroom-gallery radius-gallery">
-            <div className="showroom-visual"><Visual image={radius.cover} /></div>
+            <div className="showroom-visual"><Visual image={radius.cover} sizes="(max-width: 700px) calc(100vw - 2rem), (max-width: 1420px) calc(100vw - 5rem), 1340px" /></div>
           </div>
           <ShowcaseCaption block={radius} />
         </section>
