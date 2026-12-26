@@ -2,16 +2,20 @@ import type { Catalog } from '@/payload-types'
 import config from '@/payload.config'
 import { getPayload, type Where } from 'payload'
 import { cache } from 'react'
+import { compareCatalogDisplayOrder } from './display-order'
 
 export const readCatalog = cache(async (filter: Catalog['kind'] | number) => {
   const payload = await getPayload({ config })
   const where: Where = typeof filter === 'number'
     ? { kind: { equals: 'product' }, section: { equals: filter } }
     : { kind: { equals: filter } }
-  return (await payload.find({
+  const { docs } = await payload.find({
     collection: 'catalog', overrideAccess: false, draft: false, depth: 1,
-    where, sort: ['position', 'title'], pagination: false,
-  })).docs
+    where, sort: ['position', 'title', 'id'], pagination: false,
+  })
+  return filter === 'product' || typeof filter === 'number'
+    ? docs.toSorted(compareCatalogDisplayOrder)
+    : docs
 })
 
 export const readEntry = cache(async (slug: string) => {
@@ -43,5 +47,5 @@ export const readCatalogSections = cache(async () => {
     collection: 'catalog-sections', overrideAccess: false, depth: 1,
     pagination: false, sort: ['position', 'title', 'id'],
   })
-  return docs
+  return docs.toSorted(compareCatalogDisplayOrder)
 })

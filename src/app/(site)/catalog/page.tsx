@@ -1,7 +1,8 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import { readCatalog, readCatalogSections } from '@/catalog/read'
-import { entryPath, EntryImage, FacadeThumbnail, firstCatalogPhoto, imageFrom, sectionPath } from '../catalog-ui'
+import { entryPath, EntryImage, FacadeThumbnail, firstCatalogPhoto, imageFrom, modelAnchor, sectionPath } from '../catalog-ui'
 import { JournalSpread } from '../journal-spread'
 
 export const metadata = { title: 'Каталог фасадов' }
@@ -12,9 +13,10 @@ export default async function CatalogPage({ searchParams }: PageProps<'/catalog'
   const sections = await readCatalogSections()
   const section = sections.find(({ slug }) => slug === group)
   const sectionCover = imageFrom(section?.cover)
-  const entries = section ? await readCatalog(section.id) : []
-  const selected = entries.find(({ slug }) => slug === model)
-  const models = selected ? [selected, ...entries.filter(({ id }) => id !== selected.id)] : entries
+  const models = section ? await readCatalog(section.id) : []
+  if (section && typeof model === 'string' && models.some(({ slug }) => slug === model)) {
+    redirect(sectionPath(section.slug, model))
+  }
 
   return (
     <section className="editorial section shell">
@@ -76,7 +78,7 @@ export default async function CatalogPage({ searchParams }: PageProps<'/catalog'
             return (
               <JournalSpread
                 key={entry.id}
-                id={'model-' + entry.slug}
+                id={modelAnchor(entry.slug)}
                 title={entry.title}
                 description={entry.description}
                 visual={

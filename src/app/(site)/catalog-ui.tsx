@@ -14,8 +14,11 @@ export function entryPath(entry: Catalog) {
 
 export function sectionPath(slug: string, model?: string) {
   const params = new URLSearchParams({ group: slug })
-  if (model) params.set('model', model)
-  return '/catalog?' + params
+  return '/catalog?' + params + (model ? '#' + modelAnchor(model) : '')
+}
+
+export function modelAnchor(slug: string) {
+  return 'model-' + slug
 }
 
 export function imageFrom(field: Catalog['cover']): Media | undefined {

@@ -1,5 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import { compareCatalogDisplayOrder } from '@/catalog/display-order'
 import type { Catalog, Homepage, Media } from '@/payload-types'
 import { readHomepage, readSiteSettings } from '@/site/read'
 import { entryPath, firstCatalogPhoto, imageFrom, sectionPath } from './catalog-ui'
@@ -58,7 +59,7 @@ export default async function Home() {
   })
   const models = (milling?.models ?? []).flatMap(({ item, image, id, label }) =>
     publishedItem(item) && item.kind === 'product' ? [{ item, image, id, label }] : [],
-  )
+  ).sort((a, b) => compareCatalogDisplayOrder(a.item, b.item))
 
   return (
     <div className="showroom">
