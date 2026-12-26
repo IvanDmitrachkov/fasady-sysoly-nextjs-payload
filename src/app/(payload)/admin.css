@@ -1,0 +1,4 @@
+/* Payload can leave the modal backdrop active after its last drawer unmounts. */
+.payload__modal-container:empty {
+  pointer-events: none;
+}
